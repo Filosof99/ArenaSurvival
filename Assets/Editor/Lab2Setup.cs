@@ -266,6 +266,7 @@ namespace ArenaSurvival.EditorTools
             CreateLitMaterial("M_ModularWall", new Color(0.45f, 0.47f, 0.50f), TexturesEnvDir + "/T_Rock_BaseColor.png", TexturesEnvDir + "/T_Rock_Normal.png", 2.5f, 0.20f);
             CreateLitMaterial("M_Pillar", new Color(0.72f, 0.69f, 0.62f), TexturesEnvDir + "/T_Rock_BaseColor.png", TexturesEnvDir + "/T_Rock_Normal.png", 2f, 0.25f);
             CreateLitMaterial("M_Rock_Mossy", new Color(0.30f, 0.46f, 0.28f), TexturesEnvDir + "/T_Rock_BaseColor.png", TexturesEnvDir + "/T_Rock_Normal.png", 2f, 0.20f);
+            CreateLitMaterial("M_GroundBackdrop", new Color(0.24f, 0.38f, 0.18f), TexturesTerrainDir + "/T_Grass_BaseColor.png", TexturesTerrainDir + "/T_Grass_Normal.png", 32f, 0.08f);
             CreateLitMaterial("M_DecorLeaf", new Color(0.22f, 0.47f, 0.18f), null, null, 1f, 0.10f);
             CreateLitMaterial("M_DecorGrass", new Color(0.28f, 0.52f, 0.20f), null, null, 1f, 0.08f);
             string terrainMatPath = MaterialRoot + "M_Terrain.mat";
@@ -470,21 +471,21 @@ namespace ArenaSurvival.EditorTools
             CreateVisual("Visual", crateMesh, wallMat, wall.transform, new Vector3(0f, 1.5f, 0f), new Vector3(4f, 3f, 0.3f), Quaternion.identity);
             SavePrefab(PrefabsModularDir + "/PF_ModularWall_Straight.prefab", wall);
 
-            // 2. PF_ModularWall_Corner: Г-образный угловой модуль.
+            // 2. PF_ModularWall_Corner: Г-образный угловой модуль с перекрытием в углу.
             var corner = new GameObject("PF_ModularWall_Corner");
             AddBoxCollider(corner, new Vector3(1.85f, 1.5f, 0f), new Vector3(0.3f, 3f, 4f));
             AddBoxCollider(corner, new Vector3(0f, 1.5f, 1.85f), new Vector3(4f, 3f, 0.3f));
-            CreateVisual("Visual_X", crateMesh, wallMat, corner.transform, new Vector3(1.85f, 1.5f, 0f), new Vector3(0.3f, 3f, 4f), Quaternion.identity);
-            CreateVisual("Visual_Z", crateMesh, wallMat, corner.transform, new Vector3(0f, 1.5f, 1.85f), new Vector3(4f, 3f, 0.3f), Quaternion.identity);
+            CreateVisual("Visual_X", crateMesh, wallMat, corner.transform, new Vector3(1.85f, 1.5f, -0.15f), new Vector3(0.3f, 3f, 4.3f), Quaternion.identity);
+            CreateVisual("Visual_Z", crateMesh, wallMat, corner.transform, new Vector3(-0.15f, 1.5f, 1.85f), new Vector3(4.3f, 3f, 0.3f), Quaternion.identity);
             SavePrefab(PrefabsModularDir + "/PF_ModularWall_Corner.prefab", corner);
 
-            // 3. PF_ModularPillar: колонна 0.6 × 3.2.
+            // 3. PF_ModularPillar: колонна 0.6 × 2.8.
             var pillar = new GameObject("PF_ModularPillar");
             var capsule = pillar.AddComponent<CapsuleCollider>();
-            capsule.center = new Vector3(0f, 1.6f, 0f);
+            capsule.center = new Vector3(0f, 1.4f, 0f);
             capsule.radius = 0.42f;
-            capsule.height = 3.2f;
-            CreateVisual("Visual", pillarMesh, pillarMat, pillar.transform, Vector3.zero, Vector3.one, Quaternion.identity);
+            capsule.height = 2.8f;
+            CreateVisual("Visual", pillarMesh, pillarMat, pillar.transform, new Vector3(0f, 1.4f, 0f), Vector3.one, Quaternion.identity);
             SavePrefab(PrefabsModularDir + "/PF_ModularPillar.prefab", pillar);
 
             // 4. PF_ModularArch: перемычка над проходом высотой 2.5.
@@ -532,10 +533,10 @@ namespace ArenaSurvival.EditorTools
             InstantiatePrefab(wallPath, root.transform, new Vector3(4f, 0f, -2f), Quaternion.Euler(0, 90, 0), "Wall_East_02");
             InstantiatePrefab(wallPath, root.transform, new Vector3(-4f, 0f, 2f), Quaternion.Euler(0, 90, 0), "Wall_West_01");
             InstantiatePrefab(wallPath, root.transform, new Vector3(-4f, 0f, -2f), Quaternion.Euler(0, 90, 0), "Wall_West_02");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(4f, 0f, 4f), Quaternion.Euler(0, 270, 0), "Corner_NE");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(-4f, 0f, 4f), Quaternion.identity, "Corner_NW");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(4f, 0f, -4f), Quaternion.Euler(0, 180, 0), "Corner_SE");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(-4f, 0f, -4f), Quaternion.Euler(0, 90, 0), "Corner_SW");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(2.15f, 0f, 2.15f), Quaternion.identity, "Corner_NE");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(-2.15f, 0f, 2.15f), Quaternion.Euler(0, 270, 0), "Corner_NW");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(2.15f, 0f, -2.15f), Quaternion.Euler(0, 90, 0), "Corner_SE");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(-2.15f, 0f, -2.15f), Quaternion.Euler(0, 180, 0), "Corner_SW");
             InstantiatePrefab(pillarPath, root.transform, new Vector3(-2.4f, 0f, -4f), Quaternion.identity, "Pillar_Entrance_L");
             InstantiatePrefab(pillarPath, root.transform, new Vector3(2.4f, 0f, -4f), Quaternion.identity, "Pillar_Entrance_R");
             InstantiatePrefab(archPath, root.transform, new Vector3(0f, 0f, -4f), Quaternion.identity, "Arch_Entrance");
@@ -638,9 +639,9 @@ namespace ArenaSurvival.EditorTools
             float pathZ = Mathf.Lerp(-7f, 0f, pathT);
             float pathDist = Mathf.Abs(wz - pathZ);
             float pathMask = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.5f, 9f, pathDist));
-            // Площадка арены: около (0,0) высота 0.
-            float arenaDist = Vector2.Distance(new Vector2(wx, wz), Vector2.zero);
-            float arenaMask = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 16f, arenaDist));
+            // Площадка арены: плоский квадрат под полом и стенами, включая углы.
+            float arenaEdge = Mathf.Max(Mathf.Abs(wx), Mathf.Abs(wz));
+            float arenaMask = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(12f, 20f, arenaEdge));
             // Холмы по краям: юго-восток и северо-восток.
             float hill1 = 3.2f * Mathf.Exp(-((wx - 26f) * (wx - 26f) + (wz + 20f) * (wz + 20f)) / 180f);
             float hill2 = 2.4f * Mathf.Exp(-((wx - 22f) * (wx - 22f) + (wz - 22f) * (wz - 22f)) / 220f);
@@ -649,8 +650,17 @@ namespace ArenaSurvival.EditorTools
             float rim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(32f, 48f, edge)) * 2.0f;
             float baseNoise = (Fbm((wx + 50f) / 22f, (wz + 50f) / 22f, 101) - 0.45f) * 3.2f;
             h = (hill1 + hill2 + rim + baseNoise) * startMask * pathMask * arenaMask;
+            h = FlattenPlatform(h, wx, wz, 22f, -14f, 7f, 11f, 2.4f - TerrainBaseY);
+            h = FlattenPlatform(h, wx, wz, -26f, 16f, 7f, 11f, 0.15f - TerrainBaseY);
             // Финальная маска: тропа, старт и арена — ровные (0), все остальные участки неровные.
             return Mathf.Max(0f, h) + TerrainBaseY;
+        }
+
+        private static float FlattenPlatform(float h, float wx, float wz, float cx, float cz, float inner, float outer, float targetAboveBase)
+        {
+            float d = Mathf.Max(Mathf.Abs(wx - cx), Mathf.Abs(wz - cz));
+            float mask = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inner, outer, d));
+            return Mathf.Lerp(h, targetAboveBase, mask);
         }
 
         private static float TerrainNormalized(float wx, float wz)
@@ -838,11 +848,29 @@ namespace ArenaSurvival.EditorTools
                 var oldWest = walls.Find("Wall_West");
                 if (oldWest != null) UnityEngine.Object.DestroyImmediate(oldWest.gameObject);
                 string wallPrefab = PrefabsEnvDir + "/PF_Wall.prefab";
-                var southPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.5f, -7.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_South");
+                var southPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.46f, -7.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_South");
                 southPiece.transform.localScale = new Vector3(5f, 3f, 0.5f);
-                var northPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.5f, 4.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_North");
+                var northPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.46f, 4.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_North");
                 northPiece.transform.localScale = new Vector3(11f, 3f, 0.5f);
+                foreach (Transform wall in walls)
+                {
+                    if (!wall.name.StartsWith("Wall_")) continue;
+                    Vector3 lp = wall.localPosition;
+                    lp.y = 1.46f;
+                    wall.localPosition = lp;
+                }
             }
+
+            var oldBackdrop = env.Find("Ground_Backdrop");
+            if (oldBackdrop != null) UnityEngine.Object.DestroyImmediate(oldBackdrop.gameObject);
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            backdrop.name = "Ground_Backdrop";
+            backdrop.transform.SetParent(env, false);
+            backdrop.transform.position = new Vector3(0f, TerrainBaseY - 0.25f, 0f);
+            backdrop.transform.rotation = Quaternion.identity;
+            backdrop.transform.localScale = new Vector3(40f, 1f, 40f);
+            backdrop.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_GroundBackdrop.mat");
+            UnityEngine.Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
             // Маршрутные маркеры и ориентиры вдоль тропы.
             for (int i = 0; i < 4; i++)
@@ -850,18 +878,18 @@ namespace ArenaSurvival.EditorTools
                 float t = i / 3f;
                 float x = Mathf.Lerp(-16f, -6f, t);
                 float z = Mathf.Lerp(-6f, -1f, t);
-                float y = TerrainHeightAt(x, z);
+                float y = TerrainHeightAt(x, z) - 0.02f;
                 Place(pillarPath, paths, new Vector3(x, y, z - 2.6f), Quaternion.identity, "RoutePillar_L_" + (i + 1));
                 Place(pillarPath, paths, new Vector3(x, y, z + 2.6f), Quaternion.identity, "RoutePillar_R_" + (i + 1));
             }
 
             // Архитектурный ориентир: колонна у входа на арену.
-            float archY = TerrainHeightAt(-10f, -3f);
+            float archY = TerrainHeightAt(-10f, -3f) - 0.02f;
             Place(archPath, modular, new Vector3(-10f, archY, -3f), Quaternion.Euler(0f, 90f, 0f), "Arch_RouteEntry");
 
             // Модульная конструкция-аутпост в основной зоне.
-            Place(outpostPath, modular, new Vector3(22f, TerrainHeightAt(22f, -14f), -14f), Quaternion.Euler(0, 20f, 0), "ModularOutpost");
-            Place(outpostVariantPath, modular, new Vector3(-26f, TerrainHeightAt(-26f, 16f), 16f), Quaternion.Euler(0, 180f, 0), "ModularOutpost_Variant");
+            Place(outpostPath, modular, new Vector3(22f, TerrainHeightAt(22f, -14f) - 0.03f, -14f), Quaternion.Euler(0, 20f, 0), "ModularOutpost");
+            Place(outpostVariantPath, modular, new Vector3(-26f, TerrainHeightAt(-26f, 16f) - 0.03f, 16f), Quaternion.Euler(0, 180f, 0), "ModularOutpost_Variant");
 
             // Крупные каменные препятствия у арены.
             Place(rockLargePath, props, new Vector3(13f, TerrainHeightAt(13f, -4f), -4f), Quaternion.Euler(0, 35f, 0), "Rock_Large_01", new Vector3(1f, 1f, 1f));
@@ -869,9 +897,10 @@ namespace ArenaSurvival.EditorTools
             Place(rockMossyPath, props, new Vector3(17f, TerrainHeightAt(17f, 4f), 4f), Quaternion.Euler(0, 250f, 0), "Rock_Mossy_02", new Vector3(1.2f, 1.1f, 1.2f));
 
             // Ящики: физические препятствия, которые Player может толкать.
-            foreach (var pos in new[] { new Vector3(6f, 0f, -9f), new Vector3(7.4f, 0f, -9f), new Vector3(6.7f, 0f, -10.2f), new Vector3(-7f, 0f, 9f) })
+            foreach (var pos in new[] { new Vector3(6f, 0f, -9f), new Vector3(7.4f, 0f, -9f), new Vector3(6.7f, 0f, -7.8f), new Vector3(-7f, 0f, 9f) })
             {
-                var crate = Place(cratePath, props, new Vector3(pos.x, TerrainHeightAt(pos.x, pos.z) + 0.02f, pos.z), Quaternion.Euler(0, pos.x * 13f, 0), "Crate_" + pos.x.ToString("0") + "_" + pos.z.ToString("0"));
+                float crateY = (Mathf.Abs(pos.x) <= 9.7f && Mathf.Abs(pos.z) <= 9.7f) ? 0.005f : TerrainHeightAt(pos.x, pos.z) + 0.005f;
+                var crate = Place(cratePath, props, new Vector3(pos.x, crateY, pos.z), Quaternion.Euler(0, pos.x * 13f, 0), "Crate_" + pos.x.ToString("0") + "_" + pos.z.ToString("0"));
                 var rb = crate.GetComponent<Rigidbody>();
                 if (rb == null) rb = crate.AddComponent<Rigidbody>();
                 rb.mass = 4f;
