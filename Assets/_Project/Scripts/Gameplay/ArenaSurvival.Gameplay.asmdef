@@ -1,0 +1,17 @@
+{
+    "name": "ArenaSurvival.Gameplay",
+    "rootNamespace": "",
+    "references": [
+        "ArenaSurvival.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
