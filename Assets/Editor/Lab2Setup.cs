@@ -311,6 +311,12 @@ namespace ArenaSurvival.EditorTools
             CreateLitMaterial("M_Pillar", new Color(0.72f, 0.69f, 0.62f), TexturesEnvDir + "/T_Rock_BaseColor.png", TexturesEnvDir + "/T_Rock_Normal.png", 2f, 0.25f);
             CreateLitMaterial("M_Rock_Mossy", new Color(0.30f, 0.46f, 0.28f), TexturesEnvDir + "/T_Rock_BaseColor.png", TexturesEnvDir + "/T_Rock_Normal.png", 2f, 0.20f);
             CreateLitMaterial("M_GroundBackdrop", new Color(0.24f, 0.38f, 0.18f), TexturesTerrainDir + "/T_Grass_BaseColor.png", TexturesTerrainDir + "/T_Grass_Normal.png", 32f, 0.08f);
+            var matLit = AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_GroundBackdrop.mat");
+            if (matLit != null)
+            {
+                matLit.SetFloat("_Cull", 0f);
+                EditorUtility.SetDirty(matLit);
+            }
             CreateLitMaterial("M_DecorLeaf", new Color(0.22f, 0.47f, 0.18f), null, null, 1f, 0.10f);
             CreateLitMaterial("M_DecorGrass", new Color(0.28f, 0.52f, 0.20f), null, null, 1f, 0.08f);
             string terrainMatPath = MaterialRoot + "M_Terrain.mat";
@@ -385,8 +391,8 @@ namespace ArenaSurvival.EditorTools
                 {
                     int a = r * stride + s;
                     int b = a + stride;
-                    tris.Add(a); tris.Add(b); tris.Add(a + 1);
-                    tris.Add(a + 1); tris.Add(b); tris.Add(b + 1);
+                    tris.Add(a); tris.Add(a + 1); tris.Add(b);
+                    tris.Add(a + 1); tris.Add(b + 1); tris.Add(b);
                 }
             }
             mesh.SetVertices(verts);
@@ -602,18 +608,21 @@ namespace ArenaSurvival.EditorTools
             // PF_Rock_Base — базовый камень с обёрткой Visual и коллайдером на корне.
             var rock = new GameObject("PF_Rock_Base");
             var sphere = rock.AddComponent<SphereCollider>();
-            sphere.center = new Vector3(0f, 1.5f, 0f);
-            sphere.radius = 0.95f;
+            Bounds baseRockBounds = rock01.bounds;
+            sphere.center = baseRockBounds.center;
+            sphere.radius = Mathf.Max(baseRockBounds.extents.x, baseRockBounds.extents.z) * 0.95f;
             CreateVisual("Visual", rock01, rockMat, rock.transform, Vector3.zero, Vector3.one, Quaternion.identity);
             SavePrefab(PrefabsPropsDir + "/PF_Rock_Base.prefab", rock);
 
             // PF_Rock_Large — второй крупный камень.
             var large = new GameObject("PF_Rock_Large");
             var largeCol = large.AddComponent<CapsuleCollider>();
-            largeCol.center = new Vector3(0f, 1.8f, 0f);
-            largeCol.radius = 1.1f;
-            largeCol.height = 2.8f;
-            CreateVisual("Visual", rock02, rockMat, large.transform, Vector3.zero, new Vector3(0.9f, 1f, 0.9f), Quaternion.identity);
+            Bounds largeRockBounds = rock02.bounds;
+            Vector3 largeScale = new Vector3(0.9f, 1f, 0.9f);
+            largeCol.center = new Vector3(largeRockBounds.center.x * largeScale.x, largeRockBounds.center.y * largeScale.y, largeRockBounds.center.z * largeScale.z);
+            largeCol.radius = Mathf.Min(largeRockBounds.extents.x * largeScale.x, largeRockBounds.extents.z * largeScale.z) * 0.9f;
+            largeCol.height = Mathf.Max(largeCol.radius * 2f, largeRockBounds.size.y * largeScale.y);
+            CreateVisual("Visual", rock02, rockMat, large.transform, Vector3.zero, largeScale, Quaternion.identity);
             SavePrefab(PrefabsPropsDir + "/PF_Rock_Large.prefab", large);
 
             // PF_Crate_Base — ящик 1 × 1 × 1.
@@ -623,12 +632,15 @@ namespace ArenaSurvival.EditorTools
             SavePrefab(PrefabsPropsDir + "/PF_Crate_Base.prefab", crate);
 
             // Декоративные мелкие объекты без коллайдеров.
+            float decorMeshMinY = rock03.bounds.min.y;
+            float grassScaleY = 0.22f;
             var bush = new GameObject("PF_GrassSmall");
-            CreateVisual("Visual", rock03, AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_DecorGrass.mat"), bush.transform, Vector3.zero, new Vector3(0.35f, 0.22f, 0.35f), Quaternion.identity);
+            CreateVisual("Visual", rock03, AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_DecorGrass.mat"), bush.transform, new Vector3(0f, -decorMeshMinY * grassScaleY - 0.03f, 0f), new Vector3(0.35f, grassScaleY, 0.35f), Quaternion.identity);
             SavePrefab(PrefabsDecoDir + "/PF_GrassSmall.prefab", bush);
 
+            float smallRockScale = 0.45f;
             var smallRock = new GameObject("PF_SmallRock_Decor");
-            CreateVisual("Visual", rock03, rockMat, smallRock.transform, Vector3.zero, new Vector3(0.45f, 0.45f, 0.45f), Quaternion.identity);
+            CreateVisual("Visual", rock03, rockMat, smallRock.transform, new Vector3(0f, -decorMeshMinY * smallRockScale - 0.03f, 0f), new Vector3(smallRockScale, smallRockScale, smallRockScale), Quaternion.identity);
             SavePrefab(PrefabsDecoDir + "/PF_SmallRock_Decor.prefab", smallRock);
         }
 
@@ -647,7 +659,13 @@ namespace ArenaSurvival.EditorTools
                 if (renderer != null) renderer.sharedMaterial = mossMat;
             }
             var rock03 = AssetDatabase.LoadAssetAtPath<Mesh>(ModelsEnvDir + "/SM_Rock_03.asset");
-            CreateVisual("MossDecoration", rock03, AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_DecorLeaf.mat"), variant.transform, new Vector3(0.35f, 2.1f, 0.1f), new Vector3(0.5f, 0.5f, 0.5f), Quaternion.identity);
+            float baseRockTop = 1.1f;
+            if (visual != null)
+            {
+                var baseFilter = visual.GetComponent<MeshFilter>();
+                if (baseFilter != null && baseFilter.sharedMesh != null) baseRockTop = baseFilter.sharedMesh.bounds.max.y;
+            }
+            CreateVisual("MossDecoration", rock03, AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_DecorLeaf.mat"), variant.transform, new Vector3(0.2f, baseRockTop * 0.84f, 0.1f), new Vector3(0.5f, 0.5f, 0.5f), Quaternion.identity);
             PrefabUtility.SaveAsPrefabAsset(variant, PrefabsPropsDir + "/PF_Rock_Mossy.prefab");
             UnityEngine.Object.DestroyImmediate(variant);
 
@@ -921,7 +939,7 @@ namespace ArenaSurvival.EditorTools
             backdrop.transform.SetParent(terrainParent != null ? terrainParent : env, false);
             backdrop.transform.position = new Vector3(0f, TerrainBaseY - 0.25f, 0f);
             backdrop.transform.rotation = Quaternion.identity;
-            backdrop.transform.localScale = new Vector3(40f, 1f, 40f);
+            backdrop.transform.localScale = new Vector3(120f, 1f, 120f);
             backdrop.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialRoot + "M_GroundBackdrop.mat");
             UnityEngine.Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
@@ -965,15 +983,41 @@ namespace ArenaSurvival.EditorTools
             System.Random rnd = new System.Random(4242);
             for (int i = 0; i < 26; i++)
             {
-                float x = Mathf.Lerp(-44f, 44f, (float)rnd.NextDouble());
-                float z = Mathf.Lerp(-44f, 44f, (float)rnd.NextDouble());
-                float y = TerrainHeightAt(x, z);
+                float x = 0f;
+                float z = 0f;
+                for (int attempt = 0; attempt < 200; attempt++)
+                {
+                    x = Mathf.Lerp(-44f, 44f, (float)rnd.NextDouble());
+                    z = Mathf.Lerp(-44f, 44f, (float)rnd.NextDouble());
+                    if (IsDecorationPositionAllowed(x, z)) break;
+                }
+                float y = SampleTerrainHeight(x, z);
                 bool grass = i % 2 == 0;
                 Place(grass ? grassPath : smallRockPath, decorations, new Vector3(x, y, z),
                     Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0),
                     (grass ? "Grass" : "SmallRock") + "_" + (i + 1),
                     Vector3.one * (0.7f + (float)rnd.NextDouble() * 0.6f));
             }
+        }
+
+        private static bool IsDecorationPositionAllowed(float x, float z)
+        {
+            if (Mathf.Abs(x) < 11.5f && Mathf.Abs(z) < 11.5f) return false;
+            if ((new Vector2(x - 22f, z + 14f)).sqrMagnitude < 8.5f * 8.5f) return false;
+            if ((new Vector2(x + 26f, z - 16f)).sqrMagnitude < 8.5f * 8.5f) return false;
+            Vector2 p = new Vector2(x, z);
+            Vector2 a = new Vector2(-18f, -7f);
+            Vector2 b = new Vector2(-10f, -3f);
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude);
+            if ((p - Vector2.Lerp(a, b, t)).sqrMagnitude < 3.2f * 3.2f) return false;
+            return true;
+        }
+
+        private static float SampleTerrainHeight(float x, float z)
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            if (terrain == null) return TerrainHeightAt(x, z);
+            return terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
         }
 
         private static bool IsPrefab(string path, out GameObject prefab)
