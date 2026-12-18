@@ -80,11 +80,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: PF_ModularOutpost
       objectReference: {fileID: 0}
-    - target: {fileID: 5416782399412657630, guid: ac7c3c14bca8e8b47878362f01b20f03, type: 3}
+    - target: {fileID: 5910391613812482195, guid: ac7c3c14bca8e8b47878362f01b20f03, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c4c19119e819eef409da15b458cc117d, type: 2}
-    - target: {fileID: 5910391613812482195, guid: ac7c3c14bca8e8b47878362f01b20f03, type: 3}
+    - target: {fileID: 7226271885918595586, guid: ac7c3c14bca8e8b47878362f01b20f03, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c4c19119e819eef409da15b458cc117d, type: 2}

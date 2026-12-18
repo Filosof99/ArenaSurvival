@@ -815,6 +815,12 @@ namespace ArenaSurvival.EditorTools
         private static void BuildEnvironmentGroups(Transform env)
         {
             // Группы окружения из требований Laboratory_2.
+            var arena = EnsureChild(env, "Arena");
+            foreach (string name in new[] { "Floor", "Walls", "Obstacles" })
+            {
+                var t = env.Find(name);
+                if (t != null) t.SetParent(arena, true);
+            }
             var paths = EnsureChild(env, "Paths");
             var modular = EnsureChild(env, "ModularStructures");
             var props = EnsureChild(env, "Props");
@@ -842,7 +848,7 @@ namespace ArenaSurvival.EditorTools
 
             // Делаем проход в западной стене арены на маршруте от стартовой зоны.
             // Исходная стена имела длину 20 м; заменяем её двумя сегментами с проёмом 4 м.
-            var walls = env.Find("Walls");
+            var walls = arena.Find("Walls");
             if (walls != null)
             {
                 var oldWest = walls.Find("Wall_West");
@@ -865,7 +871,8 @@ namespace ArenaSurvival.EditorTools
             if (oldBackdrop != null) UnityEngine.Object.DestroyImmediate(oldBackdrop.gameObject);
             var backdrop = GameObject.CreatePrimitive(PrimitiveType.Plane);
             backdrop.name = "Ground_Backdrop";
-            backdrop.transform.SetParent(env, false);
+            var terrainParent = env.Find("Terrain_Main");
+            backdrop.transform.SetParent(terrainParent != null ? terrainParent : env, false);
             backdrop.transform.position = new Vector3(0f, TerrainBaseY - 0.25f, 0f);
             backdrop.transform.rotation = Quaternion.identity;
             backdrop.transform.localScale = new Vector3(40f, 1f, 40f);
