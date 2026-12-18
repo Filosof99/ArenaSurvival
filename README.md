@@ -1,46 +1,58 @@
-# Arena Survival
+# Arena Survival — Laboratory 3
 
-Учебный проект по дисциплине «Игровой движок Unity (C#)».
+Учебный проект по дисциплине «Игровой движок Unity (C#)», лабораторная работа №3: C#-компоненты с ограниченной ответственностью, Assembly Definitions, enum-состояния, интерфейсы, C# events, подписка и отписка от событий.
 
 ## Environment
 
 Unity Editor: 6000.3.24f1 LTS  
-Render Pipeline: Universal Render Pipeline  
-Input: Input System  
+Render Pipeline: Universal Render Pipeline (17.3.0)  
+Input: Input System (1.20.0)  
 Target Platform: Windows x64
 
-## Controls
+Проект создан копированием проекта Laboratory_2 (`D:\UnityProjects\ArenaSurvival-Lab2`) в новую папку `D:\UnityProjects\ArenaSurvival-Lab3` без изменения исходной папки Laboratory_2. Публикация в GitHub не выполнялась (по условию работы).
 
-WASD — движение  
-Left Shift — ускорение  
-Space — прыжок  
-Mouse — осмотр  
-Escape — освободить курсор  
-Left Mouse Button — повторно захватить курсор
+## Controls (учебное управление состояниями)
 
-## Лабораторная работа №2 — окружение уровня
+| Клавиша | Действие |
+|---:|---|
+| 1 | Unlock двери |
+| 2 | Open / Close двери |
+| 3 | Lock двери |
+| 4 | Activate / Deactivate маяка |
+| 5 | Break маяка |
+| 6 | Repair маяка |
 
-Копия проекта после Laboratory_1, расширенная в рабочей ветке `lab/3d-02-environment`.
+Основное управление Player: WASD — движение, Left Shift — ускорение, Space — прыжок, Mouse — осмотр, Escape — освободить курсор, Left Mouse Button — повторно захватить курсор.
 
-### Состав окружения
+## Состав Laboratory 3
 
-- `Environment/Terrain_Main` — ландшафт 100×100, высота 20, Terrain Collider, ассет `Settings/Terrain/TD_Arena_Main.asset`.
-- `Terrain Layers`: `TL_Grass`, `TL_Dirt`, `TL_Rock`, `TL_Path` (Base Color и Normal Map, Tile Size).
-- `Environment/Paths` — ориентиры и тропа от стартовой зоны к арене.
-- `Environment/ModularStructures` — модульная конструкция `PF_ModularOutpost` и её вариант `PF_ModularOutpost_Variant`.
-- `Environment/Props` — крупные скалы, `PF_Rock_Mossy` (Prefab Variant) и ящики с Rigidbody.
-- `Environment/Decorations` — мелкие камни и кусты без коллайдеров.
-- `PlayerFallRespawner` на `PF_FirstPersonPlayer`: Fall Threshold Y = -10, Safe Height Offset = 0.2.
+### Assembly Definition
 
-### Материалы и модели
+`Assets/_Project/Scripts/Gameplay/ArenaSurvival.Gameplay.asmdef` — сборка `ArenaSurvival.Gameplay` со ссылками на `ArenaSurvival.Core` и `Unity.InputSystem`.
 
-URP-материалы: `M_Rock`, `M_Crate`, `M_ModularWall`, `M_Pillar`, `M_Rock_Mossy`, `M_Terrain`, `M_DecorGrass`, `M_DecorLeaf`.  
-Собственные mesh-ассеты и процедурные текстуры созданы скриптом `Assets/Editor/Lab2Setup.cs`; сторонние ассеты не использовались. Источники: `Assets/_Project/Documentation/ASSET_SOURCES.md`.
+### Скрипты
 
-### Особенности сборки
+- `Assets/_Project/Scripts/Gameplay/Core/IStateful.cs` — общий интерфейс `IStateful` (свойство `CurrentStateName`).
+- `Assets/_Project/Scripts/Gameplay/Door/DoorState.cs`, `StatefulDoor.cs` — enum `DoorState` (`Locked`, `Closed`, `Open`), компонент `StatefulDoor` с событием `StateChanged`, правилами переходов и обновлением визуально-логических объектов `ClosedVisual`, `OpenVisual`, `LockedIndicator`.
+- `Assets/_Project/Scripts/Gameplay/Beacon/BeaconState.cs`, `StatefulBeacon.cs` — enum `BeaconState` (`Inactive`, `Active`, `Broken`), компонент `StatefulBeacon` с событием `StateChanged`, управлением `beaconLight` и объектами `ActiveVisual`, `BrokenVisual`.
+- `Assets/_Project/Scripts/Gameplay/Views/DoorStateConsoleView.cs`, `BeaconStateConsoleView.cs` — диагностические подписчики: подписка в `OnEnable`, отписка в `OnDisable`, вывод изменений в Console.
+- `Assets/_Project/Scripts/Gameplay/Debug/StateDemoController.cs` — временный учебный контроллер состояний клавиатурой через Input System.
 
-- Тестовая сцена `Arena_Environment_Test` не требуется: сцена `Arena_01` проверена в Play Mode.
-- Публикация в GitHub не выполнялась по условию задания; изменения зафиксированы локально.
+### Префабы и сцена
+
+- `Assets/_Project/Prefabs/Interactive/PF_StatefulDoor.prefab`
+- `Assets/_Project/Prefabs/Interactive/PF_StatefulBeacon.prefab`
+- Сцена `Assets/_Project/Scenes/Arena_01.unity`: `Gameplay/InteractiveObjects/StatefulDoor_01`, `Gameplay/InteractiveObjects/StatefulBeacon_01`, `Gameplay/StateDemoController`, `Environment/InteractiveZone` (маршрутные полосы и зоны подсветки).
+
+### Материалы
+
+URP-материалы в `Assets/_Project/Art/Materials`: `M_DoorFrame`, `M_DoorLeaf`, `M_DoorAccent`, `M_DoorLockedIndicator`, `M_BeaconBase`, `M_BeaconActive`, `M_BeaconBroken`, `M_ZoneGuide`.
+
+## Проверки
+
+- Компиляция без ошибок; сборка `ArenaSurvival.Gameplay` ссылается только на `ArenaSurvival.Core` и `Unity.InputSystem`.
+- Автоматическая проверка Play Mode: начальные состояния, все допустимые и запрещённые переходы `Door`/`Beacon`, визуал, событие `StateChanged`, `OnEnable`/`OnDisable` подписчиков и отсутствие ошибок Console — пройдены.
+- Окружение Laboratory_2 (Terrain, Terrain Layers, модульные конструкции, Player и PlayerFallRespawner) сохранено.
 
 ## Author
 
