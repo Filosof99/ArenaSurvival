@@ -42,7 +42,11 @@ Target Platform: Windows x64
 
 - `Assets/_Project/Prefabs/Interactive/PF_StatefulDoor.prefab`
 - `Assets/_Project/Prefabs/Interactive/PF_StatefulBeacon.prefab`
-- Сцена `Assets/_Project/Scenes/Arena_01.unity`: `Gameplay/InteractiveObjects/StatefulDoor_01`, `Gameplay/InteractiveObjects/StatefulBeacon_01`, `Gameplay/StateDemoController`, `Environment/InteractiveZone` (маршрутные полосы и зоны подсветки).
+- Сцена `Assets/_Project/Scenes/Arena_01.unity`:
+  - `Gameplay/InteractiveObjects/StatefulDoor_01` — установлена в проёме западных ворот арены (позиция `-9; 0; -3`, разворот `Y=90°`) и реально блокирует единственный вход в арену в состояниях `Locked` и `Closed`; при `Open` створка уходит внутрь арены, открывая проход.
+  - `Gameplay/InteractiveObjects/StatefulBeacon_01` — сигнальный маяк у подхода к воротам арены (`-11.8; terrain; -5.9`), служит навигационным ориентиром и подсветкой зоны входа.
+  - `Gameplay/StateDemoController` — временное управление состояниями клавишами 1–6.
+  - `Environment/InteractiveZone` — 5 маршрутных полос к западным воротам арены и 2 источника подсветки ворот (`ZoneLight_Approach`, `ZoneLight_Gate`).
 
 ### Материалы
 

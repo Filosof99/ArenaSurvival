@@ -22,7 +22,6 @@ namespace ArenaSurvival.EditorTools
         private const string ScriptsGameplayDir = Root + "/Scripts/Gameplay";
         private const string MaterialsDir = Root + "/Art/Materials";
         private const string PrefabsInteractiveDir = Root + "/Prefabs/Interactive";
-        private const string PrefabsGameplayDir = Root + "/Prefabs/Gameplay";
         private const string DocumentationDir = Root + "/Documentation";
         private const string ScenePath = Root + "/Scenes/Arena_01.unity";
         private const string MaterialRoot = MaterialsDir + "/";
@@ -40,7 +39,6 @@ namespace ArenaSurvival.EditorTools
                     ScriptsGameplayDir + "/Views",
                     ScriptsGameplayDir + "/Debug",
                     PrefabsInteractiveDir,
-                    PrefabsGameplayDir,
                     DocumentationDir
                 })
                 {
@@ -91,6 +89,7 @@ namespace ArenaSurvival.EditorTools
 
             mat.shader = Shader.Find("Universal Render Pipeline/Lit");
             mat.SetColor("_BaseColor", baseColor);
+            mat.SetColor("_Color", baseColor);
             mat.SetFloat("_Metallic", metallic);
             mat.SetFloat("_Smoothness", smoothness);
             if (emission.HasValue)
@@ -181,7 +180,7 @@ namespace ArenaSurvival.EditorTools
             CreatePrimitive("Band_Top", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 
-            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.35f, 1.45f, -1.10f), new Vector3(2.20f, 2.90f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
+            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.35f, 1.45f, 1.10f), new Vector3(2.20f, 2.90f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
             CreatePrimitive("Band_Top_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 
@@ -321,15 +320,18 @@ namespace ArenaSurvival.EditorTools
 
             var interactiveObjects = EnsureChild(gameplay.transform, "InteractiveObjects");
 
-            float doorX = -14.5f;
-            float doorZ = -5.25f;
-            float doorY = SampleTerrainHeight(doorX, doorZ);
-            var door = InstantiatePrefab(doorPrefab, interactiveObjects, new Vector3(doorX, doorY, doorZ), Quaternion.Euler(0f, 63.435f, 0f), "StatefulDoor_01");
+            // Дверь установлена в проёме западных ворот арены (единственный вход)
+            // и реально блокирует проход, пока дверь заперта или закрыта.
+            float doorX = -9.0f;
+            float doorZ = -3.0f;
+            float doorY = 0.0f;
+            var door = InstantiatePrefab(doorPrefab, interactiveObjects, new Vector3(doorX, doorY, doorZ), Quaternion.Euler(0f, 90f, 0f), "StatefulDoor_01");
 
-            float beaconX = -14.1f;
-            float beaconZ = -8.4f;
+            // Сигнальный маяк стоит у подхода к воротам арены как навигационный ориентир.
+            float beaconX = -11.8f;
+            float beaconZ = -5.9f;
             float beaconY = SampleTerrainHeight(beaconX, beaconZ);
-            var beacon = InstantiatePrefab(beaconPrefab, interactiveObjects, new Vector3(beaconX, beaconY, beaconZ), Quaternion.Euler(0f, 25f, 0f), "StatefulBeacon_01");
+            var beacon = InstantiatePrefab(beaconPrefab, interactiveObjects, new Vector3(beaconX, beaconY, beaconZ), Quaternion.Euler(0f, 45f, 0f), "StatefulBeacon_01");
 
             var controllerGo = new GameObject("StateDemoController");
             controllerGo.transform.SetParent(gameplay.transform, false);
@@ -344,11 +346,11 @@ namespace ArenaSurvival.EditorTools
             var lightSources = EnsureChild(zone, "LightSources");
             var guideMat = LoadMaterial("M_ZoneGuide");
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
-                float t = i / 3f;
-                float x = Mathf.Lerp(-17.4f, -15.0f, t);
-                float z = Mathf.Lerp(-6.7f, -5.5f, t);
+                float t = i / 4f;
+                float x = Mathf.Lerp(-15.2f, -10.8f, t);
+                float z = Mathf.Lerp(-5.6f, -3.4f, t);
                 float y = SampleTerrainHeight(x, z) + 0.02f;
                 CreatePrimitive(
                     "GuideStrip_" + (i + 1),
@@ -361,8 +363,8 @@ namespace ArenaSurvival.EditorTools
                     false);
             }
 
-            CreatePointLight("ZoneLight_Approach", lightSources, new Vector3(-16.5f, 2.6f, -6.2f), new Color(1f, 0.82f, 0.6f), 2.0f, 7f);
-            CreatePointLight("ZoneLight_Gate", lightSources, new Vector3(-13.4f, 2.6f, -4.4f), new Color(0.6f, 0.82f, 1f), 1.8f, 7f);
+            CreatePointLight("ZoneLight_Approach", lightSources, new Vector3(-12.8f, 2.6f, -4.4f), new Color(1f, 0.82f, 0.6f), 2.0f, 7f);
+            CreatePointLight("ZoneLight_Gate", lightSources, new Vector3(-8.2f, 2.8f, -3.2f), new Color(0.6f, 0.82f, 1f), 1.8f, 7f);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
