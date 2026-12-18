@@ -29,6 +29,7 @@ namespace ArenaSurvival.Gameplay.Motion
         private int direction = 1;
         private float waitTimer;
 
+        public Vector3 FrameDelta { get; private set; }
         public Transform PointA => pointA;
         public Transform PointB => pointB;
         public float Speed => speed;
@@ -43,7 +44,14 @@ namespace ArenaSurvival.Gameplay.Motion
 
         private void Update()
         {
+            Vector3 previousPosition = transform.position;
             Tick(Time.deltaTime);
+            FrameDelta = transform.position - previousPosition;
+        }
+
+        private void OnDisable()
+        {
+            FrameDelta = Vector3.zero;
         }
 
         /// <summary>
@@ -62,6 +70,7 @@ namespace ArenaSurvival.Gameplay.Motion
             direction = startAtPointA ? 1 : -1;
             currentTarget = direction > 0 ? pointB : pointA;
             waitTimer = 0f;
+            FrameDelta = Vector3.zero;
         }
 
         /// <summary>
