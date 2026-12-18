@@ -820,17 +820,29 @@ namespace ArenaSurvival.EditorTools
                 foreach (var go in toRemove) UnityEngine.Object.DestroyImmediate(go);
             }
 
-            string wallPath = PrefabsModularDir + "/PF_ModularWall_Straight.prefab";
             string pillarPath = PrefabsModularDir + "/PF_ModularPillar.prefab";
             string archPath = PrefabsModularDir + "/PF_ModularArch.prefab";
             string outpostPath = PrefabsModularDir + "/PF_ModularOutpost.prefab";
             string outpostVariantPath = PrefabsModularDir + "/PF_ModularOutpost_Variant.prefab";
-            string rockBasePath = PrefabsPropsDir + "/PF_Rock_Base.prefab";
             string rockLargePath = PrefabsPropsDir + "/PF_Rock_Large.prefab";
             string rockMossyPath = PrefabsPropsDir + "/PF_Rock_Mossy.prefab";
             string cratePath = PrefabsPropsDir + "/PF_Crate_Base.prefab";
             string grassPath = PrefabsDecoDir + "/PF_GrassSmall.prefab";
             string smallRockPath = PrefabsDecoDir + "/PF_SmallRock_Decor.prefab";
+
+            // Делаем проход в западной стене арены на маршруте от стартовой зоны.
+            // Исходная стена имела длину 20 м; заменяем её двумя сегментами с проёмом 4 м.
+            var walls = env.Find("Walls");
+            if (walls != null)
+            {
+                var oldWest = walls.Find("Wall_West");
+                if (oldWest != null) UnityEngine.Object.DestroyImmediate(oldWest.gameObject);
+                string wallPrefab = PrefabsEnvDir + "/PF_Wall.prefab";
+                var southPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.5f, -7.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_South");
+                southPiece.transform.localScale = new Vector3(5f, 3f, 0.5f);
+                var northPiece = Place(wallPrefab, walls, new Vector3(-10f, 1.5f, 4.5f), Quaternion.Euler(0f, 90f, 0f), "Wall_West_North");
+                northPiece.transform.localScale = new Vector3(11f, 3f, 0.5f);
+            }
 
             // Маршрутные маркеры и ориентиры вдоль тропы.
             for (int i = 0; i < 4; i++)
@@ -844,8 +856,8 @@ namespace ArenaSurvival.EditorTools
             }
 
             // Архитектурный ориентир: колонна у входа на арену.
-            float archY = TerrainHeightAt(-4f, -7f);
-            Place(archPath, modular, new Vector3(-4f, archY, -7f + 0f), Quaternion.Euler(0, 0, 0), "Arch_RouteEntry");
+            float archY = TerrainHeightAt(-10f, -3f);
+            Place(archPath, modular, new Vector3(-10f, archY, -3f), Quaternion.Euler(0f, 90f, 0f), "Arch_RouteEntry");
 
             // Модульная конструкция-аутпост в основной зоне.
             Place(outpostPath, modular, new Vector3(22f, TerrainHeightAt(22f, -14f), -14f), Quaternion.Euler(0, 20f, 0), "ModularOutpost");
