@@ -120,11 +120,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78a94f6d0a9f0094a95e29ca4a9e5a0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ArenaSurvival.Core::ArenaSurvival.Player.ObstaclePusher
-  pushImpulsePerSpeedUnit: 0.35
-  maximumImpulse: 3
+  pushImpulsePerSpeedUnit: 1
+  maximumImpulse: 8
   maximumPushableMass: 10
   minimumPlayerSpeed: 0.5
-  repeatPushDelay: 0.15
+  repeatPushDelay: 0.08
 --- !u!114 &7417792607643251280
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -16,10 +16,10 @@ namespace ArenaSurvival.Player
     {
         [Header("Push Settings")]
         [SerializeField, Min(0f)]
-        private float pushImpulsePerSpeedUnit = 0.35f;
+        private float pushImpulsePerSpeedUnit = 1.0f;
 
         [SerializeField, Min(0f)]
-        private float maximumImpulse = 3f;
+        private float maximumImpulse = 8f;
 
         [SerializeField, Min(0f)]
         private float maximumPushableMass = 10f;
@@ -28,7 +28,7 @@ namespace ArenaSurvival.Player
         private float minimumPlayerSpeed = 0.5f;
 
         [SerializeField, Min(0f)]
-        private float repeatPushDelay = 0.15f;
+        private float repeatPushDelay = 0.08f;
 
         private PlayerMovement playerMovement;
 
