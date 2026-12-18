@@ -176,11 +176,11 @@ namespace ArenaSurvival.EditorTools
             CreatePrimitive("Pillar_Right", PrimitiveType.Cube, frame, new Vector3(1.75f, 1.60f, 0f), new Vector3(0.50f, 3.20f, 0.60f), Quaternion.identity, frameMat, true);
             CreatePrimitive("TopBeam", PrimitiveType.Cube, frame, new Vector3(0f, 3.35f, 0f), new Vector3(4.00f, 0.30f, 0.60f), Quaternion.identity, frameMat, true);
 
-            var closedVisual = CreatePrimitive("ClosedVisual", PrimitiveType.Cube, root.transform, new Vector3(0f, 1.45f, 0f), new Vector3(3.00f, 2.90f, 0.24f), Quaternion.identity, leafMat, true);
+            var closedVisual = CreatePrimitive("ClosedVisual", PrimitiveType.Cube, root.transform, new Vector3(0f, 1.60f, 0f), new Vector3(3.00f, 3.20f, 0.24f), Quaternion.identity, leafMat, true);
             CreatePrimitive("Band_Top", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 
-            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.75f, 1.45f, 1.50f), new Vector3(3.00f, 2.90f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
+            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.75f, 1.60f, 1.50f), new Vector3(3.00f, 3.20f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
             CreatePrimitive("Band_Top_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 

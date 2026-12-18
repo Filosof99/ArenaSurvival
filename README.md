@@ -43,7 +43,7 @@ Target Platform: Windows x64
 - `Assets/_Project/Prefabs/Interactive/PF_StatefulDoor.prefab`
 - `Assets/_Project/Prefabs/Interactive/PF_StatefulBeacon.prefab`
 - Сцена `Assets/_Project/Scenes/Arena_01.unity`:
-  - `Gameplay/InteractiveObjects/StatefulDoor_01` — установлена вместо декоративной арки `Arch_RouteEntry` (арка удалена из сцены) непосредственно в проёме западных ворот арены: позиция `-10; -0.04; -3`, разворот `Y=90°`. Рама двери расширена до 4 м и полностью заполняет проём; в состояниях `Locked` и `Closed` дверь перекрывает единственный вход в арену, при `Open` створка уходит внутрь арены, открывая проход.
+  - `Gameplay/InteractiveObjects/StatefulDoor_01` — установлена вместо декоративной арки `Arch_RouteEntry` (арка удалена из сцены) непосредственно в проёме западных ворот арены: позиция `-10; -0.04; -3`, разворот `Y=90°`. Рама двери расширена до 4 м и полностью заполняет проём; полотно полноразмерное (высота 3,2 м) и точно прилегает к стойкам и верхней балке — без щелей и зазоров. В состояниях `Locked` и `Closed` дверь перекрывает единственный вход в арену, при `Open` створка уходит внутрь арены, открывая проход.
   - `Gameplay/InteractiveObjects/StatefulBeacon_01` — сигнальный маяк у подхода к воротам арены (`-11.8; terrain; -5.9`), служит навигационным ориентиром и подсветкой зоны входа.
   - `Gameplay/StateDemoController` — временное управление состояниями клавишами 1–6.
   - `Environment/InteractiveZone` — 5 маршрутных полос к западным воротам арены и 2 источника подсветки ворот (`ZoneLight_Approach`, `ZoneLight_Gate`).
