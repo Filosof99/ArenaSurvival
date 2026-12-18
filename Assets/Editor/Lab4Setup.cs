@@ -160,6 +160,13 @@ namespace ArenaSurvival.EditorTools
             return t;
         }
 
+        private static float SampleTerrainHeight(float x, float z)
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            if (terrain == null) return 0f;
+            return terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
+        }
+
         private static GameObject InstantiatePrefab(GameObject prefab, Transform parent, Vector3 worldPos, Quaternion worldRot, string name)
         {
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
@@ -188,32 +195,44 @@ namespace ArenaSurvival.EditorTools
             if (platformPrefab == null) throw new Exception("PF_MovingPlatform.prefab не найден");
             if (beaconPrefab == null) throw new Exception("PF_RotatingBeacon.prefab не найден");
 
-            // Маршрут платформы проходит по свободной зоне арены вдоль оси X.
-            Vector3 pointAPos = new Vector3(-2.5f, 0.42f, 1.2f);
-            Vector3 pointBPos = new Vector3(2.5f, 0.42f, 1.2f);
+            // Требование «Проверить работу с позиции Player»: объекты Lab 4 размещаются
+            // в стартовой зоне и на видимом маршруте Player к арене, вне арены.
+            float aX = -15.0f;
+            float aZ = -5.5f;
+            float bX = -12.2f;
+            float bZ = -4.1f;
+            float routeY = Mathf.Max(SampleTerrainHeight(aX, aZ), SampleTerrainHeight(bX, bZ)) + 0.42f;
+            Vector3 pointAPos = new Vector3(aX, routeY, aZ);
+            Vector3 pointBPos = new Vector3(bX, routeY, bZ);
+            Vector3 routeDirection = (pointBPos - pointAPos).normalized;
+            float routeYaw = -Mathf.Atan2(routeDirection.z, routeDirection.x) * Mathf.Rad2Deg;
+            Quaternion routeRotation = Quaternion.Euler(0f, routeYaw, 0f);
 
             var route = EnsureChild(gameplay.transform, "MovingPlatformRoute");
             var pointA = new GameObject("Point_A").transform;
             pointA.SetParent(route, false);
             pointA.position = pointAPos;
+            pointA.rotation = routeRotation;
             var pointB = new GameObject("Point_B").transform;
             pointB.SetParent(route, false);
             pointB.position = pointBPos;
+            pointB.rotation = routeRotation;
 
             var markers = EnsureChild(route, "VisualMarkers");
             var guideMat = LoadMaterial("M_ZoneGuide");
             var activeMat = LoadMaterial("M_BeaconActive");
-            CreatePrimitive("MarkerPad_A", PrimitiveType.Cylinder, markers, new Vector3(pointAPos.x, 0.03f, pointAPos.z), new Vector3(0.8f, 0.02f, 0.8f), Quaternion.identity, activeMat, false);
-            CreatePrimitive("MarkerPad_B", PrimitiveType.Cylinder, markers, new Vector3(pointBPos.x, 0.03f, pointBPos.z), new Vector3(0.8f, 0.02f, 0.8f), Quaternion.identity, guideMat, false);
+            CreatePrimitive("MarkerPad_A", PrimitiveType.Cylinder, markers, new Vector3(pointAPos.x, SampleTerrainHeight(pointAPos.x, pointAPos.z) + 0.03f, pointAPos.z), new Vector3(0.8f, 0.02f, 0.8f), Quaternion.identity, activeMat, false);
+            CreatePrimitive("MarkerPad_B", PrimitiveType.Cylinder, markers, new Vector3(pointBPos.x, SampleTerrainHeight(pointBPos.x, pointBPos.z) + 0.03f, pointBPos.z), new Vector3(0.8f, 0.02f, 0.8f), Quaternion.identity, guideMat, false);
             for (int i = 0; i < 5; i++)
             {
                 float t = (i + 0.5f) / 5f;
                 float x = Mathf.Lerp(pointAPos.x, pointBPos.x, t);
-                CreatePrimitive("RouteStrip_" + (i + 1), PrimitiveType.Cube, markers, new Vector3(x, 0.02f, pointAPos.z), new Vector3(0.45f, 0.02f, 0.12f), Quaternion.identity, guideMat, false);
+                float z = Mathf.Lerp(pointAPos.z, pointBPos.z, t);
+                CreatePrimitive("RouteStrip_" + (i + 1), PrimitiveType.Cube, markers, new Vector3(x, SampleTerrainHeight(x, z) + 0.03f, z), new Vector3(0.45f, 0.02f, 0.12f), routeRotation, guideMat, false);
             }
 
             var kinematicObjects = EnsureChild(gameplay.transform, "KinematicObjects");
-            var platform = InstantiatePrefab(platformPrefab, kinematicObjects, pointAPos, Quaternion.identity, "MovingPlatform_01");
+            var platform = InstantiatePrefab(platformPrefab, kinematicObjects, pointAPos, routeRotation, "MovingPlatform_01");
             var platformScript = platform.GetComponent<MovingPlatform>();
             if (platformScript == null) throw new Exception("На PF_MovingPlatform нет MovingPlatform");
             var soPlatform = new SerializedObject(platformScript);
@@ -225,8 +244,12 @@ namespace ArenaSurvival.EditorTools
             soPlatform.ApplyModifiedPropertiesWithoutUndo();
             platformScript.ResetToStart();
 
-            // Вращающийся маяк установлен на полу арены восточнее маршрута платформы.
-            var beacon = InstantiatePrefab(beaconPrefab, kinematicObjects, new Vector3(7f, 0f, 6.5f), Quaternion.identity, "RotatingBeacon_01");
+            // Вращающийся маяк установлен прямо перед Player в стартовой зоне,
+            // вне арены и вне маршрута платформы.
+            float beaconX = -18.5f;
+            float beaconZ = -2.8f;
+            float beaconY = SampleTerrainHeight(beaconX, beaconZ) + 0.02f;
+            var beacon = InstantiatePrefab(beaconPrefab, kinematicObjects, new Vector3(beaconX, beaconY, beaconZ), Quaternion.identity, "RotatingBeacon_01");
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -265,10 +288,9 @@ namespace ArenaSurvival.EditorTools
                 float routeLength = Vector3.Distance(pointA.transform.position, pointB.transform.position);
                 float travelTime = routeLength / Mathf.Max(0.001f, script.Speed);
                 float testDuration = travelTime + script.WaitTime + 1.0f;
-                float expectedDistanceFromA = testDuration - travelTime - script.WaitTime > 0f
-                    ? (testDuration - travelTime - script.WaitTime) * script.Speed
-                    : routeLength;
-                float expectedX = pointB.transform.position.x - expectedDistanceFromA;
+                float returnDuration = Mathf.Max(0f, testDuration - travelTime - script.WaitTime);
+                float returnDistance = Mathf.Min(routeLength, returnDuration * script.Speed);
+                Vector3 expectedPosition = Vector3.MoveTowards(pointB.transform.position, pointA.transform.position, returnDistance);
                 bool fpsIndependent = true;
                 foreach (float dt in dtValues)
                 {
@@ -285,10 +307,10 @@ namespace ArenaSurvival.EditorTools
                     temp.ResetToStart();
                     int steps = Mathf.RoundToInt(testDuration / dt);
                     for (int i = 0; i < steps; i++) temp.Tick(dt);
-                    float dx = temp.transform.position.x - expectedX;
-                    bool ok = Mathf.Abs(dx) <= script.Speed * dt + 0.01f;
+                    float err = Vector3.Distance(temp.transform.position, expectedPosition);
+                    bool ok = err <= script.Speed * dt + 0.01f;
                     if (!ok) fpsIndependent = false;
-                    Debug.Log($"[Lab4] FPS check dt={dt:F5} ({1f / dt:F0} FPS): posX={temp.transform.position.x:F3} expectedX={expectedX:F3} err={dx:F4} ok={ok}");
+                    Debug.Log($"[Lab4] FPS check dt={dt:F5} ({1f / dt:F0} FPS): pos={temp.transform.position.ToString("F2")} expected={expectedPosition.ToString("F2")} err={err:F4} ok={ok}");
                     UnityEngine.Object.DestroyImmediate(tempGo);
                 }
                 Debug.Log($"[Lab4] FPS independence: {(fpsIndependent ? "PASS" : "FAIL")}; routeLength={routeLength:F2}, travelTime={travelTime:F2}, testDuration={testDuration:F2}");
@@ -319,11 +341,12 @@ namespace ArenaSurvival.EditorTools
             {
                 Physics.SyncTransforms();
                 int blockers = 0;
+                Quaternion platformRotation = platform.transform.rotation;
                 for (int i = 0; i <= 10; i++)
                 {
                     float t = i / 10f;
-                    Vector3 c = Vector3.Lerp(pointA.transform.position, pointB.transform.position, t) + Vector3.down * 0.17f;
-                    var hits = Physics.OverlapBox(c, new Vector3(1.25f, 0.16f, 0.95f), Quaternion.identity);
+                    Vector3 c = Vector3.Lerp(pointA.transform.position, pointB.transform.position, t) + platformRotation * Vector3.down * 0.17f;
+                    var hits = Physics.OverlapBox(c, new Vector3(1.25f, 0.16f, 0.95f), platformRotation);
                     foreach (var col in hits)
                     {
                         if (col == null || col.transform.IsChildOf(platform.transform)) continue;
@@ -332,6 +355,21 @@ namespace ArenaSurvival.EditorTools
                     }
                 }
                 Debug.Log($"[Lab4] Route blockers: {blockers}");
+            }
+
+            if (beacon != null)
+            {
+                Physics.SyncTransforms();
+                int beaconBlockers = 0;
+                Vector3 bc = beacon.transform.position + Vector3.up * 1.0f;
+                var hits = Physics.OverlapSphere(bc, 1.9f);
+                foreach (var col in hits)
+                {
+                    if (col == null || col.transform.IsChildOf(beacon.transform) || col is TerrainCollider) continue;
+                    Debug.Log($"[Lab4] BEACON_HIT: {col.name} ({col.GetType().Name}) pos={col.transform.position.ToString("F2")}");
+                    beaconBlockers++;
+                }
+                Debug.Log($"[Lab4] Beacon blockers: {beaconBlockers}");
             }
         }
     }
