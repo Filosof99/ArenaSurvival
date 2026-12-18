@@ -172,15 +172,15 @@ namespace ArenaSurvival.EditorTools
             var frame = new GameObject("Frame").transform;
             frame.SetParent(root.transform, false);
 
-            CreatePrimitive("Pillar_Left", PrimitiveType.Cube, frame, new Vector3(-1.35f, 1.60f, 0f), new Vector3(0.50f, 3.20f, 0.60f), Quaternion.identity, frameMat, true);
-            CreatePrimitive("Pillar_Right", PrimitiveType.Cube, frame, new Vector3(1.35f, 1.60f, 0f), new Vector3(0.50f, 3.20f, 0.60f), Quaternion.identity, frameMat, true);
-            CreatePrimitive("TopBeam", PrimitiveType.Cube, frame, new Vector3(0f, 3.35f, 0f), new Vector3(3.20f, 0.30f, 0.60f), Quaternion.identity, frameMat, true);
+            CreatePrimitive("Pillar_Left", PrimitiveType.Cube, frame, new Vector3(-1.75f, 1.60f, 0f), new Vector3(0.50f, 3.20f, 0.60f), Quaternion.identity, frameMat, true);
+            CreatePrimitive("Pillar_Right", PrimitiveType.Cube, frame, new Vector3(1.75f, 1.60f, 0f), new Vector3(0.50f, 3.20f, 0.60f), Quaternion.identity, frameMat, true);
+            CreatePrimitive("TopBeam", PrimitiveType.Cube, frame, new Vector3(0f, 3.35f, 0f), new Vector3(4.00f, 0.30f, 0.60f), Quaternion.identity, frameMat, true);
 
-            var closedVisual = CreatePrimitive("ClosedVisual", PrimitiveType.Cube, root.transform, new Vector3(0f, 1.45f, 0f), new Vector3(2.20f, 2.90f, 0.24f), Quaternion.identity, leafMat, true);
+            var closedVisual = CreatePrimitive("ClosedVisual", PrimitiveType.Cube, root.transform, new Vector3(0f, 1.45f, 0f), new Vector3(3.00f, 2.90f, 0.24f), Quaternion.identity, leafMat, true);
             CreatePrimitive("Band_Top", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom", PrimitiveType.Cube, closedVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 
-            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.35f, 1.45f, 1.10f), new Vector3(2.20f, 2.90f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
+            var openVisual = CreatePrimitive("OpenVisual", PrimitiveType.Cube, root.transform, new Vector3(-1.75f, 1.45f, 1.50f), new Vector3(3.00f, 2.90f, 0.24f), Quaternion.Euler(0f, 90f, 0f), leafMat, false);
             CreatePrimitive("Band_Top_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, 0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
             CreatePrimitive("Band_Bottom_Open", PrimitiveType.Cube, openVisual.transform, new Vector3(0f, -0.32f, 0f), new Vector3(1.03f, 0.055f, 1.10f), Quaternion.identity, accentMat, false);
 
@@ -307,7 +307,7 @@ namespace ArenaSurvival.EditorTools
             var env = GameObject.Find("Environment");
             if (env == null) throw new Exception("В сцене Arena_01 нет объекта Environment");
 
-            foreach (string path in new[] { "Gameplay/InteractiveObjects", "Gameplay/StateDemoController", "Environment/InteractiveZone" })
+            foreach (string path in new[] { "Gameplay/InteractiveObjects", "Gameplay/StateDemoController", "Environment/InteractiveZone", "Environment/ModularStructures/Arch_RouteEntry" })
             {
                 var old = GameObject.Find(path);
                 if (old != null) UnityEngine.Object.DestroyImmediate(old);
@@ -320,11 +320,11 @@ namespace ArenaSurvival.EditorTools
 
             var interactiveObjects = EnsureChild(gameplay.transform, "InteractiveObjects");
 
-            // Дверь установлена в проёме западных ворот арены (единственный вход)
-            // и реально блокирует проход, пока дверь заперта или закрыта.
-            float doorX = -9.0f;
+            // Дверь заменяет декоративную арку Arch_RouteEntry и устанавливается
+            // непосредственно в западных воротах арены, полностью перекрывая проём.
+            float doorX = -10.0f;
             float doorZ = -3.0f;
-            float doorY = 0.0f;
+            float doorY = SampleTerrainHeight(doorX, doorZ);
             var door = InstantiatePrefab(doorPrefab, interactiveObjects, new Vector3(doorX, doorY, doorZ), Quaternion.Euler(0f, 90f, 0f), "StatefulDoor_01");
 
             // Сигнальный маяк стоит у подхода к воротам арены как навигационный ориентир.
@@ -379,12 +379,14 @@ namespace ArenaSurvival.EditorTools
             var beacon = GameObject.Find("Gameplay/InteractiveObjects/StatefulBeacon_01");
             var controller = GameObject.Find("Gameplay/StateDemoController");
             var zone = GameObject.Find("Environment/InteractiveZone");
+            var oldArch = GameObject.Find("Environment/ModularStructures/Arch_RouteEntry");
             Debug.Log($"[Lab3] Scene: {scene.path}");
             Debug.Log($"[Lab3] Door prefab: {(doorPrefab != null)}, StatefulDoor: {(doorPrefab != null && doorPrefab.GetComponent<StatefulDoor>() != null)}, View: {(doorPrefab != null && doorPrefab.GetComponent<DoorStateConsoleView>() != null)}");
             Debug.Log($"[Lab3] Beacon prefab: {(beaconPrefab != null)}, StatefulBeacon: {(beaconPrefab != null && beaconPrefab.GetComponent<StatefulBeacon>() != null)}, View: {(beaconPrefab != null && beaconPrefab.GetComponent<BeaconStateConsoleView>() != null)}");
             Debug.Log($"[Lab3] Scene objects: door={(door != null)}, beacon={(beacon != null)}, controller={(controller != null)}, zone={(zone != null)}");
             Debug.Log($"[Lab3] Door pos: {(door != null ? door.transform.position.ToString("F3") : "none")}");
             Debug.Log($"[Lab3] Beacon pos: {(beacon != null ? beacon.transform.position.ToString("F3") : "none")}");
+            Debug.Log($"[Lab3] Arch_RouteEntry removed: {(oldArch == null)}");
         }
     }
 }
