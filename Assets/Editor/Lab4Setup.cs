@@ -196,11 +196,12 @@ namespace ArenaSurvival.EditorTools
             if (beaconPrefab == null) throw new Exception("PF_RotatingBeacon.prefab не найден");
 
             // Требование «Проверить работу с позиции Player»: объекты Lab 4 размещаются
-            // в стартовой зоне и на видимом маршруте Player к арене, вне арены.
-            float aX = -15.0f;
-            float aZ = -5.5f;
-            float bX = -12.2f;
-            float bZ = -4.1f;
+            // в стартовой зоне, дальше от входа в арену, вне арены и вне тропы Player.
+            // Платформа вынесена влево от тропы, маяк — дальше по диагонали вперёд-влево.
+            float aX = -21.6f;
+            float aZ = -4.7f;
+            float bX = -18.4f;
+            float bZ = -4.7f;
             float routeY = Mathf.Max(SampleTerrainHeight(aX, aZ), SampleTerrainHeight(bX, bZ)) + 0.42f;
             Vector3 pointAPos = new Vector3(aX, routeY, aZ);
             Vector3 pointBPos = new Vector3(bX, routeY, bZ);
@@ -244,10 +245,10 @@ namespace ArenaSurvival.EditorTools
             soPlatform.ApplyModifiedPropertiesWithoutUndo();
             platformScript.ResetToStart();
 
-            // Вращающийся маяк установлен прямо перед Player в стартовой зоне,
-            // вне арены и вне маршрута платформы.
-            float beaconX = -18.5f;
-            float beaconZ = -2.8f;
+            // Вращающийся маяк установлен в стартовой зоне впереди-слева от Player —
+            // дальше от входа в арену, вне маршрута платформы и вне арены.
+            float beaconX = -19.5f;
+            float beaconZ = -0.8f;
             float beaconY = SampleTerrainHeight(beaconX, beaconZ) + 0.02f;
             var beacon = InstantiatePrefab(beaconPrefab, kinematicObjects, new Vector3(beaconX, beaconY, beaconZ), Quaternion.identity, "RotatingBeacon_01");
 
