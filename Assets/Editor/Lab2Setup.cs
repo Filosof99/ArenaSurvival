@@ -150,6 +150,44 @@ namespace ArenaSurvival.EditorTools
             return Mathf.Clamp01(sum / 1.03f);
         }
 
+        private static float HashWrapped(int x, int y, int period, int seed)
+        {
+            int px = ((x % period) + period) % period;
+            int py = ((y % period) + period) % period;
+            return Hash(px, py, seed);
+        }
+
+        private static float PeriodicNoise(float x, float y, int period, int seed)
+        {
+            int xi = Mathf.FloorToInt(x);
+            int yi = Mathf.FloorToInt(y);
+            float tx = x - xi;
+            float ty = y - yi;
+            float u = tx * tx * (3f - 2f * tx);
+            float v = ty * ty * (3f - 2f * ty);
+            float a = HashWrapped(xi, yi, period, seed);
+            float b = HashWrapped(xi + 1, yi, period, seed);
+            float c = HashWrapped(xi, yi + 1, period, seed);
+            float d = HashWrapped(xi + 1, yi + 1, period, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), v);
+        }
+
+        private static float PeriodicFbm(float u, float v, int seed, int baseFreq, int octaves)
+        {
+            float sum = 0f;
+            float amp = 0.55f;
+            float norm = 0f;
+            int freq = baseFreq;
+            for (int o = 0; o < octaves; o++)
+            {
+                sum += PeriodicNoise(u * freq, v * freq, freq, seed + o * 17) * amp;
+                norm += amp;
+                amp *= 0.5f;
+                freq *= 2;
+            }
+            return Mathf.Clamp01(sum / norm);
+        }
+
         private static void MakeColorNoise(string assetPath, int size, Color baseColor, float variation, int seed)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGB24, false, false);
@@ -158,8 +196,10 @@ namespace ArenaSurvival.EditorTools
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float n = Fbm(x / 18f, y / 18f, seed);
-                    float n2 = Fbm(x / 4f, y / 4f, seed + 9);
+                    float u = (x + 0.5f) / size;
+                    float v = (y + 0.5f) / size;
+                    float n = PeriodicFbm(u, v, seed, 12, 4);
+                    float n2 = PeriodicFbm(u, v, seed + 9, 48, 2);
                     float k = 1f + (n - 0.5f) * 2f * variation * 3f + (n2 - 0.5f) * variation;
                     Color c = baseColor * Mathf.Max(0.05f, k);
                     c.a = 1f;
@@ -178,7 +218,11 @@ namespace ArenaSurvival.EditorTools
             var heights = new float[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
-                    heights[y * size + x] = Fbm(x / 16f, y / 16f, seed) * 0.7f + Fbm(x / 5f, y / 5f, seed + 5) * 0.3f;
+                {
+                    float u = (x + 0.5f) / size;
+                    float v = (y + 0.5f) / size;
+                    heights[y * size + x] = PeriodicFbm(u, v, seed, 16, 4) * 0.7f + PeriodicFbm(u, v, seed + 5, 48, 2) * 0.3f;
+                }
 
             var pixels = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -471,12 +515,10 @@ namespace ArenaSurvival.EditorTools
             CreateVisual("Visual", crateMesh, wallMat, wall.transform, new Vector3(0f, 1.5f, 0f), new Vector3(4f, 3f, 0.3f), Quaternion.identity);
             SavePrefab(PrefabsModularDir + "/PF_ModularWall_Straight.prefab", wall);
 
-            // 2. PF_ModularWall_Corner: Г-образный угловой модуль с перекрытием в углу.
+            // 2. PF_ModularWall_Corner: угловая стойка, перекрывающая стык стен.
             var corner = new GameObject("PF_ModularWall_Corner");
-            AddBoxCollider(corner, new Vector3(1.85f, 1.5f, 0f), new Vector3(0.3f, 3f, 4f));
-            AddBoxCollider(corner, new Vector3(0f, 1.5f, 1.85f), new Vector3(4f, 3f, 0.3f));
-            CreateVisual("Visual_X", crateMesh, wallMat, corner.transform, new Vector3(1.85f, 1.5f, -0.15f), new Vector3(0.3f, 3f, 4.3f), Quaternion.identity);
-            CreateVisual("Visual_Z", crateMesh, wallMat, corner.transform, new Vector3(-0.15f, 1.5f, 1.85f), new Vector3(4.3f, 3f, 0.3f), Quaternion.identity);
+            AddBoxCollider(corner, new Vector3(0f, 1.5f, 0f), new Vector3(0.5f, 3f, 0.5f));
+            CreateVisual("Visual", crateMesh, wallMat, corner.transform, new Vector3(0f, 1.5f, 0f), new Vector3(0.5f, 3f, 0.5f), Quaternion.identity);
             SavePrefab(PrefabsModularDir + "/PF_ModularWall_Corner.prefab", corner);
 
             // 3. PF_ModularPillar: колонна 0.6 × 2.8.
@@ -533,10 +575,14 @@ namespace ArenaSurvival.EditorTools
             InstantiatePrefab(wallPath, root.transform, new Vector3(4f, 0f, -2f), Quaternion.Euler(0, 90, 0), "Wall_East_02");
             InstantiatePrefab(wallPath, root.transform, new Vector3(-4f, 0f, 2f), Quaternion.Euler(0, 90, 0), "Wall_West_01");
             InstantiatePrefab(wallPath, root.transform, new Vector3(-4f, 0f, -2f), Quaternion.Euler(0, 90, 0), "Wall_West_02");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(2.15f, 0f, 2.15f), Quaternion.identity, "Corner_NE");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(-2.15f, 0f, 2.15f), Quaternion.Euler(0, 270, 0), "Corner_NW");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(2.15f, 0f, -2.15f), Quaternion.Euler(0, 90, 0), "Corner_SE");
-            InstantiatePrefab(cornerPath, root.transform, new Vector3(-2.15f, 0f, -2.15f), Quaternion.Euler(0, 180, 0), "Corner_SW");
+            var southLeft = InstantiatePrefab(wallPath, root.transform, new Vector3(-3.42f, 0f, -4f), Quaternion.identity, "Wall_South_Left");
+            southLeft.transform.localScale = new Vector3(0.38f, 1f, 1f);
+            var southRight = InstantiatePrefab(wallPath, root.transform, new Vector3(3.42f, 0f, -4f), Quaternion.identity, "Wall_South_Right");
+            southRight.transform.localScale = new Vector3(0.38f, 1f, 1f);
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(4f, 0f, 4f), Quaternion.identity, "Corner_NE");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(-4f, 0f, 4f), Quaternion.identity, "Corner_NW");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(4f, 0f, -4f), Quaternion.identity, "Corner_SE");
+            InstantiatePrefab(cornerPath, root.transform, new Vector3(-4f, 0f, -4f), Quaternion.identity, "Corner_SW");
             InstantiatePrefab(pillarPath, root.transform, new Vector3(-2.4f, 0f, -4f), Quaternion.identity, "Pillar_Entrance_L");
             InstantiatePrefab(pillarPath, root.transform, new Vector3(2.4f, 0f, -4f), Quaternion.identity, "Pillar_Entrance_R");
             InstantiatePrefab(archPath, root.transform, new Vector3(0f, 0f, -4f), Quaternion.identity, "Arch_Entrance");
