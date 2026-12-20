@@ -171,6 +171,8 @@ namespace ArenaSurvival.EditorTools
             CreateMaterial("M_GoalZone", new Color(0.20f, 0.85f, 0.35f, 1f));
             CreateMaterial("M_Checkpoint", new Color(0.20f, 0.50f, 0.95f, 1f));
             CreateMaterial("M_ActivationTrigger", new Color(0.95f, 0.75f, 0.15f, 1f));
+            CreateMaterial("M_InteractionPlaza", new Color(0.12f, 0.15f, 0.20f, 1f));
+            CreateMaterial("M_InteractionPath", new Color(0.12f, 0.72f, 0.78f, 1f));
         }
 
         private static void CreateMaterial(string name, Color color)
@@ -386,24 +388,82 @@ namespace ArenaSurvival.EditorTools
             var zone = new GameObject("InteractionZone");
             zone.transform.SetParent(gameplay.transform, false);
 
-            InstantiatePrefab(pickupPrefab, zone.transform, new Vector3(-8.5f, 0f, -7f), Quaternion.identity, "Pickup_01");
-            InstantiatePrefab(checkpointPrefab, zone.transform, new Vector3(-6.0f, 0f, -7f), Quaternion.identity, "Checkpoint_01");
-            InstantiatePrefab(damagePrefab, zone.transform, new Vector3(-3.5f, 0f, -7f), Quaternion.identity, "DamageZone_01");
-            var activationInstance = InstantiatePrefab(activationPrefab, zone.transform, new Vector3(-1.0f, 0f, -7f), Quaternion.identity, "ActivationTrigger_01");
-            InstantiatePrefab(goalPrefab, zone.transform, new Vector3(2.0f, 0f, -7f), Quaternion.identity, "GoalZone_01");
+            int environmentLayer = RequireLayer("Environment");
+            Material plazaMaterial = LoadMaterial("M_InteractionPlaza");
+            Material pathMaterial = LoadMaterial("M_InteractionPath");
 
-            var bridge = CreatePrimitive(
+            const float plazaX = -18.0f;
+            const float plazaZ = -15.15f;
+            const float plazaWidth = 10.8f;
+            const float plazaDepth = 6.6f;
+            float topY = ComputePlazaTopY(plazaX, plazaZ, plazaWidth, plazaDepth);
+            float stationY = topY + 0.01f;
+
+            var plaza = CreateWorldPrimitive(
+                "InteractionPlaza",
+                PrimitiveType.Cube,
+                zone.transform,
+                new Vector3(plazaX, topY - 0.25f, plazaZ),
+                new Vector3(plazaWidth, 0.5f, plazaDepth),
+                Quaternion.identity,
+                plazaMaterial,
+                true);
+            plaza.layer = environmentLayer;
+
+            CreatePlazaTrim(zone.transform, plazaX, plazaZ, plazaWidth, plazaDepth, topY, pathMaterial, environmentLayer);
+
+            // Дорожка от точки спавна к площадке InteractionZone.
+            for (int i = 0; i < 3; i++)
+            {
+                float z = -8.8f - i * 1.0f;
+                float y = SampleGroundHeight(-18f, z) + 0.025f;
+                var step = CreateWorldPrimitive(
+                    "ApproachStep_" + (i + 1),
+                    PrimitiveType.Cube,
+                    zone.transform,
+                    new Vector3(-18f, y, z),
+                    new Vector3(1.1f, 0.05f, 0.55f),
+                    Quaternion.identity,
+                    pathMaterial,
+                    false);
+                step.layer = environmentLayer;
+            }
+
+            const float pickupX = -18.0f;
+            const float pickupZ = -12.9f;
+            const float checkpointX = -21.2f;
+            const float checkpointZ = -15.2f;
+            const float damageX = -18.0f;
+            const float damageZ = -16.8f;
+            const float activationX = -15.2f;
+            const float activationZ = -16.4f;
+            const float goalX = -14.2f;
+            const float goalZ = -13.9f;
+            const float bridgeX = -18.0f;
+            const float bridgeZ = -14.9f;
+
+            InstantiatePrefab(pickupPrefab, zone.transform, new Vector3(pickupX, stationY, pickupZ), Quaternion.identity, "Pickup_01");
+            InstantiatePrefab(checkpointPrefab, zone.transform, new Vector3(checkpointX, stationY, checkpointZ), Quaternion.identity, "Checkpoint_01");
+            InstantiatePrefab(damagePrefab, zone.transform, new Vector3(damageX, stationY, damageZ), Quaternion.identity, "DamageZone_01");
+            var activationInstance = InstantiatePrefab(activationPrefab, zone.transform, new Vector3(activationX, stationY, activationZ), Quaternion.identity, "ActivationTrigger_01");
+            InstantiatePrefab(goalPrefab, zone.transform, new Vector3(goalX, stationY, goalZ), Quaternion.identity, "GoalZone_01");
+
+            var bridge = CreateWorldPrimitive(
                 "ActivationBridge",
                 PrimitiveType.Cube,
                 zone.transform,
-                new Vector3(-1.0f, 0.25f, -5.2f),
-                new Vector3(1.8f, 0.2f, 1.2f),
+                new Vector3(bridgeX, topY + 0.10f, bridgeZ),
+                new Vector3(1.8f, 0.2f, 1.0f),
                 Quaternion.identity,
                 LoadMaterial("M_ActivationTrigger"),
                 true);
-            bridge.transform.position = new Vector3(-1.0f, 0.25f, -5.2f);
-            bridge.layer = RequireLayer("Environment");
+            bridge.layer = environmentLayer;
             bridge.SetActive(false);
+
+            CreateGuideLine(zone.transform, "Guide_01_Pickup_Checkpoint", new Vector3(pickupX, 0f, pickupZ), new Vector3(checkpointX, 0f, checkpointZ), topY + 0.015f, pathMaterial, environmentLayer);
+            CreateGuideLine(zone.transform, "Guide_02_Checkpoint_Damage", new Vector3(checkpointX, 0f, checkpointZ), new Vector3(damageX, 0f, damageZ), topY + 0.015f, pathMaterial, environmentLayer);
+            CreateGuideLine(zone.transform, "Guide_03_Damage_Activation", new Vector3(damageX, 0f, damageZ), new Vector3(activationX, 0f, activationZ), topY + 0.015f, pathMaterial, environmentLayer);
+            CreateGuideLine(zone.transform, "Guide_04_Activation_Goal", new Vector3(activationX, 0f, activationZ), new Vector3(goalX, 0f, goalZ), topY + 0.015f, pathMaterial, environmentLayer);
 
             var activationTrigger = activationInstance.GetComponent<ActivationTrigger>();
             if (activationTrigger == null)
@@ -416,7 +476,110 @@ namespace ArenaSurvival.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log("[Lab6] InteractionZone assembled: 5 prefab objects + ActivationBridge target");
+            Debug.Log($"[Lab6] InteractionZone assembled outside arena: plaza=({plazaX:F1},{topY:F2},{plazaZ:F1}) size={plazaWidth:F1}x{plazaDepth:F1}, 5 stations, bridge target");
+        }
+
+        private static float SampleGroundHeight(float x, float z)
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            if (terrain == null)
+            {
+                return 0f;
+            }
+
+            return terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
+        }
+
+        private static float ComputePlazaTopY(float centerX, float centerZ, float width, float depth)
+        {
+            float maxHeight = float.NegativeInfinity;
+            const int stepsX = 8;
+            const int stepsZ = 5;
+            for (int ix = 0; ix <= stepsX; ix++)
+            {
+                float x = centerX - width * 0.5f + width * ix / stepsX;
+                for (int iz = 0; iz <= stepsZ; iz++)
+                {
+                    float z = centerZ - depth * 0.5f + depth * iz / stepsZ;
+                    maxHeight = Mathf.Max(maxHeight, SampleGroundHeight(x, z));
+                }
+            }
+
+            return maxHeight + 0.08f;
+        }
+
+        private static GameObject CreateWorldPrimitive(
+            string name,
+            PrimitiveType type,
+            Transform parent,
+            Vector3 worldPos,
+            Vector3 localScale,
+            Quaternion worldRot,
+            Material material,
+            bool keepCollider)
+        {
+            var go = CreatePrimitive(name, type, parent, Vector3.zero, localScale, worldRot, material, keepCollider);
+            go.transform.position = worldPos;
+            go.transform.rotation = worldRot;
+            return go;
+        }
+
+        private static void CreatePlazaTrim(
+            Transform parent,
+            float centerX,
+            float centerZ,
+            float width,
+            float depth,
+            float topY,
+            Material material,
+            int layer)
+        {
+            float trimY = topY + 0.025f;
+            float halfW = width * 0.5f;
+            float halfD = depth * 0.5f;
+
+            AddTrim(parent, "PlazaTrim_North", new Vector3(centerX, trimY, centerZ + halfD - 0.06f), new Vector3(width - 0.12f, 0.05f, 0.12f), material, layer);
+            AddTrim(parent, "PlazaTrim_South", new Vector3(centerX, trimY, centerZ - halfD + 0.06f), new Vector3(width - 0.12f, 0.05f, 0.12f), material, layer);
+            AddTrim(parent, "PlazaTrim_West", new Vector3(centerX - halfW + 0.06f, trimY, centerZ), new Vector3(0.12f, 0.05f, depth - 0.12f), material, layer);
+            AddTrim(parent, "PlazaTrim_East", new Vector3(centerX + halfW - 0.06f, trimY, centerZ), new Vector3(0.12f, 0.05f, depth - 0.12f), material, layer);
+
+            AddTrim(parent, "PlazaCorner_NW", new Vector3(centerX - halfW + 0.18f, topY + 0.28f, centerZ + halfD - 0.18f), new Vector3(0.24f, 0.56f, 0.24f), material, layer);
+            AddTrim(parent, "PlazaCorner_NE", new Vector3(centerX + halfW - 0.18f, topY + 0.28f, centerZ + halfD - 0.18f), new Vector3(0.24f, 0.56f, 0.24f), material, layer);
+            AddTrim(parent, "PlazaCorner_SW", new Vector3(centerX - halfW + 0.18f, topY + 0.28f, centerZ - halfD + 0.18f), new Vector3(0.24f, 0.56f, 0.24f), material, layer);
+            AddTrim(parent, "PlazaCorner_SE", new Vector3(centerX + halfW - 0.18f, topY + 0.28f, centerZ - halfD + 0.18f), new Vector3(0.24f, 0.56f, 0.24f), material, layer);
+        }
+
+        private static void AddTrim(
+            Transform parent,
+            string name,
+            Vector3 worldPos,
+            Vector3 scale,
+            Material material,
+            int layer)
+        {
+            var go = CreateWorldPrimitive(name, PrimitiveType.Cube, parent, worldPos, scale, Quaternion.identity, material, false);
+            go.layer = layer;
+        }
+
+        private static void CreateGuideLine(
+            Transform parent,
+            string name,
+            Vector3 a,
+            Vector3 b,
+            float y,
+            Material material,
+            int layer)
+        {
+            Vector3 dir = new Vector3(b.x - a.x, 0f, b.z - a.z);
+            if (dir.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            Vector3 mid = new Vector3((a.x + b.x) * 0.5f, y, (a.z + b.z) * 0.5f);
+            Quaternion rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            var go = CreateWorldPrimitive(name, PrimitiveType.Cube, parent, mid, new Vector3(0.10f, 0.015f, dir.magnitude), rot, material, false);
+            go.layer = layer;
         }
 
         private static void BuildArenaLimits(GameObject environment)
@@ -564,23 +727,18 @@ namespace ArenaSurvival.EditorTools
             var present = new List<string>();
             if (zone != null)
             {
-                foreach (Transform child in zone.transform)
+                foreach (string name in expected)
                 {
-                    if (child.name != "ActivationBridge")
+                    if (zone.transform.Find(name) != null)
                     {
-                        present.Add(child.name);
+                        present.Add(name);
                     }
                 }
             }
 
             bool hierarchyOk = zone != null && present.Count == expected.Length;
-            foreach (string name in expected)
-            {
-                if (!present.Contains(name))
-                {
-                    hierarchyOk = false;
-                }
-            }
+            var plaza = zone != null ? zone.transform.Find("InteractionPlaza") : null;
+            bool plazaOk = plaza != null && plaza.gameObject.layer == environmentLayer && plaza.GetComponent<Collider>() != null;
 
             var activationInstance = zone != null ? zone.transform.Find("ActivationTrigger_01") : null;
             var activationTrigger = activationInstance != null ? activationInstance.GetComponent<ActivationTrigger>() : null;
@@ -605,8 +763,8 @@ namespace ArenaSurvival.EditorTools
             var arena = GameObject.Find("Environment/Arena");
             var limits = arena != null ? arena.transform.Find("ArenaLimits") : null;
             bool limitsOk = limits != null && limits.GetComponentsInChildren<BoxCollider>().Length == 5;
-            Debug.Log($"[Lab6] Scene: InteractionZone={(zone != null)}, hierarchy={(hierarchyOk ? "PASS" : "FAIL")}, children=[{string.Join(", ", present)}], activationTarget={(activationTargetOk ? "PASS" : "FAIL")}, arenLimits={(limitsOk ? "PASS" : "FAIL")}");
-            Debug.Log($"[Lab6] Overall: {(prefabsOk && pickupOk && damageOk && goalOk && checkpointOk && activationOk && playerOk && hierarchyOk && activationTargetOk && matrixOk && limitsOk ? "PASS" : "FAIL")}");
+            Debug.Log($"[Lab6] Scene: InteractionZone={(zone != null)}, hierarchy={(hierarchyOk ? "PASS" : "FAIL")}, stations=[{string.Join(", ", present)}], plaza={(plazaOk ? "PASS" : "FAIL")}, activationTarget={(activationTargetOk ? "PASS" : "FAIL")}, arenLimits={(limitsOk ? "PASS" : "FAIL")}");
+            Debug.Log($"[Lab6] Overall: {(prefabsOk && pickupOk && damageOk && goalOk && checkpointOk && activationOk && playerOk && hierarchyOk && plazaOk && activationTargetOk && matrixOk && limitsOk ? "PASS" : "FAIL")}");
         }
     }
 }
