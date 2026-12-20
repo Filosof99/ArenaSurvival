@@ -66,6 +66,40 @@ public sealed class Lab6InteractionZonePlacementTests
         Assert.NotNull(movement);
         Assert.NotNull(cc);
 
+        Assert.AreEqual("Player", player.tag, "У Player должен быть тег Player");
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int environmentLayer = LayerMask.NameToLayer("Environment");
+        int interactableLayer = LayerMask.NameToLayer("Interactable");
+        int triggerLayer = LayerMask.NameToLayer("Trigger");
+        Assert.AreEqual(playerLayer, player.layer, "У Player неверный слой");
+        Assert.AreEqual(interactableLayer, pickupT.gameObject.layer, "Pickup_01 должен быть на слое Interactable");
+        Assert.AreEqual(triggerLayer, checkpointT.gameObject.layer, "Checkpoint_01 должен быть на слое Trigger");
+        Assert.AreEqual(triggerLayer, damageT.gameObject.layer, "DamageZone_01 должен быть на слое Trigger");
+        Assert.AreEqual(triggerLayer, activationT.gameObject.layer, "ActivationTrigger_01 должен быть на слое Trigger");
+        Assert.AreEqual(triggerLayer, goalT.gameObject.layer, "GoalZone_01 должен быть на слое Trigger");
+
+        foreach (Transform station in new[] { pickupT, checkpointT, damageT, activationT, goalT })
+        {
+            Collider stationCollider = station.GetComponent<Collider>();
+            Rigidbody stationBody = station.GetComponent<Rigidbody>();
+            Assert.NotNull(stationCollider, $"{station.name}: нет Collider");
+            Assert.IsTrue(stationCollider.isTrigger, $"{station.name}: Collider должен быть Trigger");
+            Assert.NotNull(stationBody, $"{station.name}: нет Rigidbody");
+            Assert.IsTrue(stationBody.isKinematic, $"{station.name}: Rigidbody должен быть kinematic");
+        }
+
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(playerLayer, playerLayer), "Player-Player должен быть отключён");
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(environmentLayer, interactableLayer), "Environment-Interactable должен быть отключён");
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(environmentLayer, triggerLayer), "Environment-Trigger должен быть отключён");
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(interactableLayer, interactableLayer), "Interactable-Interactable должен быть отключён");
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(interactableLayer, triggerLayer), "Interactable-Trigger должен быть отключён");
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(triggerLayer, triggerLayer), "Trigger-Trigger должен быть отключён");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(playerLayer, environmentLayer), "Player-Environment должен работать");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(playerLayer, interactableLayer), "Player-Interactable должен работать");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(playerLayer, triggerLayer), "Player-Trigger должен работать");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(environmentLayer, environmentLayer), "Environment-Environment должен работать");
+        Debug.Log("[Lab6PlacementTest] LAYERS/MATRIX OK");
+
         Bounds plazaBounds = plazaT.GetComponent<Collider>().bounds;
         float topY = plazaBounds.max.y;
         Debug.Log($"[Lab6PlacementTest] plaza bounds min={plazaBounds.min.ToString("F2")} max={plazaBounds.max.ToString("F2")} topY={topY:F2}");
@@ -122,6 +156,19 @@ public sealed class Lab6InteractionZonePlacementTests
         yield return new WaitForSeconds(0.2f);
         Assert.IsTrue(goal.IsReached, "GoalZone не сработала");
         Debug.Log("[Lab6PlacementTest] GOAL OK");
+
+        // 6. OnCollisionEnter: пробный куб с Rigidbody падает на пол арены.
+        GameObject probeGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        probeGo.name = "Lab6CollisionProbe";
+        probeGo.transform.position = new Vector3(8f, 1.4f, 8f);
+        Rigidbody probeBody = probeGo.AddComponent<Rigidbody>();
+        probeBody.useGravity = true;
+        Lab6CollisionProbe collisionProbe = probeGo.AddComponent<Lab6CollisionProbe>();
+        yield return new WaitForSeconds(1.2f);
+        Assert.IsTrue(collisionProbe.HasCollision, "OnCollisionEnter не сработал");
+        Debug.Log($"[Lab6PlacementTest] COLLISION OK collider={collisionProbe.ColliderName}");
+        UnityEngine.Object.Destroy(probeGo);
+
         Debug.Log("[Lab6PlacementTest] COMPLETE PASS");
     }
 
@@ -144,5 +191,17 @@ public sealed class Lab6InteractionZonePlacementTests
             moved += step;
             yield return null;
         }
+    }
+}
+
+public sealed class Lab6CollisionProbe : MonoBehaviour
+{
+    public bool HasCollision { get; private set; }
+    public string ColliderName { get; private set; }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        HasCollision = true;
+        ColliderName = collision.collider.name;
     }
 }
