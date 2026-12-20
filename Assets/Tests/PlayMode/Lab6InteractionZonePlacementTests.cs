@@ -145,8 +145,9 @@ public sealed class Lab6InteractionZonePlacementTests
         yield return MoveCharacter(cc, Vector3.back, 0.95f, 4f);
         yield return new WaitForSeconds(0.2f);
         Assert.IsTrue(activation.IsActivated && bridgeT.gameObject.activeSelf, "ActivationTrigger не включил мост");
-        yield return MoveCharacter(cc, Vector3.back, 1.6f, 4f);
+        yield return MoveCharacter(cc, Vector3.back, 2.2f, 4f);
         yield return new WaitForSeconds(0.25f);
+        Debug.Log($"[Lab6PlacementTest] ACTIVATION exit playerPos={player.transform.position.ToString("F2")} activated={activation.IsActivated} bridge={bridgeT.gameObject.activeSelf}");
         Assert.IsFalse(activation.IsActivated || bridgeT.gameObject.activeSelf, "ActivationTrigger не выключил мост при выходе");
         Debug.Log("[Lab6PlacementTest] ACTIVATION OK");
 

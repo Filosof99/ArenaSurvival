@@ -1,4 +1,4 @@
-# Arena Survival — Laboratory 6
+# Arena Survival — Laboratory 7
 
 Учебный проект по дисциплине «Игровой движок Unity (C#)».
 
@@ -9,13 +9,10 @@ Render Pipeline: Universal Render Pipeline (17.3.0)
 Input: Input System (1.20.0)  
 Target Platform: Windows x64
 
-## InteractionZone
+## Scenes
 
-- `Pickup`
-- `DamageZone`
-- `GoalZone`
-- `Checkpoint`
-- `ActivationTrigger`
+- `MainMenu`
+- `Arena_01`
 
 ## Author
 
