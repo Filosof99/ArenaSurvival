@@ -369,6 +369,8 @@ namespace ArenaSurvival.EditorTools
                 SetLayerRecursively(environment, RequireLayer("Environment"));
             }
 
+            BuildArenaLimits(environment);
+
             var oldZone = GameObject.Find("Gameplay/InteractionZone");
             if (oldZone != null)
             {
@@ -415,6 +417,52 @@ namespace ArenaSurvival.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("[Lab6] InteractionZone assembled: 5 prefab objects + ActivationBridge target");
+        }
+
+        private static void BuildArenaLimits(GameObject environment)
+        {
+            if (environment == null)
+            {
+                throw new Exception("Не найден объект Environment для ArenaLimits");
+            }
+
+            Transform arena = environment.transform.Find("Arena");
+            Transform parent = arena != null ? arena : environment.transform;
+            Transform oldLimits = parent.Find("ArenaLimits");
+            if (oldLimits != null)
+            {
+                UnityEngine.Object.DestroyImmediate(oldLimits.gameObject);
+            }
+
+            var limits = new GameObject("ArenaLimits");
+            limits.transform.SetParent(parent, false);
+            limits.layer = RequireLayer("Environment");
+
+            int environmentLayer = RequireLayer("Environment");
+            AddBoundaryBox(limits.transform, "Boundary_North", new Vector3(0f, 4f, 10.25f), new Vector3(22f, 8f, 1f), environmentLayer);
+            AddBoundaryBox(limits.transform, "Boundary_South", new Vector3(0f, 4f, -10.25f), new Vector3(22f, 8f, 1f), environmentLayer);
+            AddBoundaryBox(limits.transform, "Boundary_East", new Vector3(10.25f, 4f, 0f), new Vector3(1f, 8f, 22f), environmentLayer);
+            AddBoundaryBox(limits.transform, "Boundary_West_South", new Vector3(-10.25f, 4f, -8f), new Vector3(1f, 8f, 6f), environmentLayer);
+            AddBoundaryBox(limits.transform, "Boundary_West_North", new Vector3(-10.25f, 4f, 5f), new Vector3(1f, 8f, 12f), environmentLayer);
+            Debug.Log("[Lab6] ArenaLimits built: 5 invisible boundary colliders (height 8 m, west gate preserved)");
+        }
+
+        private static void AddBoundaryBox(
+            Transform parent,
+            string name,
+            Vector3 worldCenter,
+            Vector3 size,
+            int layer)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldCenter;
+            go.layer = layer;
+
+            var collider = go.AddComponent<BoxCollider>();
+            collider.isTrigger = false;
+            collider.center = Vector3.zero;
+            collider.size = size;
         }
 
         private static GameObject LoadPrefab(string name)
@@ -554,8 +602,11 @@ namespace ArenaSurvival.EditorTools
 
             Debug.Log($"[Lab6] Layers: Player={playerLayer}, Environment={environmentLayer}, Interactable={interactableLayer}, Trigger={triggerLayer}; CollisionMatrix={(matrixOk ? "PASS" : "FAIL")}");
             Debug.Log($"[Lab6] Prefabs: pickup={(pickupOk ? "PASS" : "FAIL")}, damage={(damageOk ? "PASS" : "FAIL")}, goal={(goalOk ? "PASS" : "FAIL")}, checkpoint={(checkpointOk ? "PASS" : "FAIL")}, activation={(activationOk ? "PASS" : "FAIL")}, player={(playerOk ? "PASS" : "FAIL")}");
-            Debug.Log($"[Lab6] Scene: InteractionZone={(zone != null)}, hierarchy={(hierarchyOk ? "PASS" : "FAIL")}, children=[{string.Join(", ", present)}], activationTarget={(activationTargetOk ? "PASS" : "FAIL")}");
-            Debug.Log($"[Lab6] Overall: {(prefabsOk && pickupOk && damageOk && goalOk && checkpointOk && activationOk && playerOk && hierarchyOk && activationTargetOk && matrixOk ? "PASS" : "FAIL")}");
+            var arena = GameObject.Find("Environment/Arena");
+            var limits = arena != null ? arena.transform.Find("ArenaLimits") : null;
+            bool limitsOk = limits != null && limits.GetComponentsInChildren<BoxCollider>().Length == 5;
+            Debug.Log($"[Lab6] Scene: InteractionZone={(zone != null)}, hierarchy={(hierarchyOk ? "PASS" : "FAIL")}, children=[{string.Join(", ", present)}], activationTarget={(activationTargetOk ? "PASS" : "FAIL")}, arenLimits={(limitsOk ? "PASS" : "FAIL")}");
+            Debug.Log($"[Lab6] Overall: {(prefabsOk && pickupOk && damageOk && goalOk && checkpointOk && activationOk && playerOk && hierarchyOk && activationTargetOk && matrixOk && limitsOk ? "PASS" : "FAIL")}");
         }
     }
 }

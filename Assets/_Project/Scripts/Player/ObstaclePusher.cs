@@ -82,6 +82,18 @@ namespace ArenaSurvival.Player
                 return;
             }
 
+            Vector3 pushDir = pushDirection.normalized;
+
+            if (Vector3.Dot(hitBody.linearVelocity, pushDir) >= playerSpeed)
+            {
+                return;
+            }
+
+            if (IsBlockedByStaticGeometry(hitBody, hit.collider, pushDir))
+            {
+                return;
+            }
+
             int bodyId =
                 hitBody.GetInstanceID();
 
@@ -99,12 +111,53 @@ namespace ArenaSurvival.Player
                 maximumImpulse);
 
             hitBody.AddForceAtPosition(
-                pushDirection.normalized * impulse,
+                pushDir * impulse,
                 hit.point,
                 ForceMode.Impulse);
 
             lastPushTimeByBody[bodyId] =
                 Time.time;
+        }
+
+        private static bool IsBlockedByStaticGeometry(
+            Rigidbody body,
+            Collider bodyCollider,
+            Vector3 pushDirection)
+        {
+            if (body == null || bodyCollider == null)
+            {
+                return false;
+            }
+
+            Bounds bounds = bodyCollider.bounds;
+            float extent = Mathf.Abs(Vector3.Dot(pushDirection, bounds.extents));
+            float checkDistance = extent + 0.08f;
+
+            RaycastHit[] hits = Physics.RaycastAll(
+                bounds.center,
+                pushDirection,
+                checkDistance,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider other = hits[i].collider;
+                if (other == null ||
+                    other == bodyCollider ||
+                    other.transform.IsChildOf(body.transform))
+                {
+                    continue;
+                }
+
+                Rigidbody otherBody = other.attachedRigidbody;
+                if (otherBody == null || otherBody.isKinematic)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
