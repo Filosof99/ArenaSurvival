@@ -304,7 +304,7 @@ namespace ArenaSurvival.EditorTools
             go.name = name;
             go.layer = layer;
             go.transform.SetParent(parent, false);
-            go.transform.position = worldPos;
+            go.transform.localPosition = worldPos;
             go.transform.localScale = scale;
             go.transform.rotation = Quaternion.identity;
             if (!keepCollider)
