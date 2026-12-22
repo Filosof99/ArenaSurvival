@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 3322478008613512116}
   - component: {fileID: 7454449503915759840}
   - component: {fileID: 8059056061958624083}
+  - component: {fileID: 1506282623638179533}
   m_Layer: 8
   m_Name: PF_FirstPersonPlayer
   m_TagString: Player
@@ -184,6 +185,20 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1024
   interactionDistance: 6
+--- !u!114 &1506282623638179533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 676339467213486101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7d06c629afa3e54b9155621fd9bc293, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ArenaSurvival.Gameplay::ArenaSurvival.Gameplay.Interaction.AimSignalInteractor
+  viewCamera: {fileID: 5216495127119720284}
+  maxDistance: 8
 --- !u!1 &7340799861415893636
 GameObject:
   m_ObjectHideFlags: 0

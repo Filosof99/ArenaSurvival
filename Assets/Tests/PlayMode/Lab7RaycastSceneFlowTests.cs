@@ -1,6 +1,10 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -8,8 +12,10 @@ using UnityEngine.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 #endif
+using ArenaSurvival.Gameplay.Contacts;
 using ArenaSurvival.Gameplay.Interaction;
-using ArenaSurvival.Gameplay.Menu;
+using ArenaSurvival.Gameplay.PhysicsLab;
+using ArenaSurvival.Gameplay.Scenes;
 using ArenaSurvival.Player;
 
 public sealed class Lab7RaycastSceneFlowTests
@@ -33,35 +39,267 @@ public sealed class Lab7RaycastSceneFlowTests
     }
 
     [UnityTest]
-    public IEnumerator MainMenu_StartButton_LoadsArena_AndPlayerHasRaycastInteractor()
+    public IEnumerator MainMenu_OfficialUI_AndSceneNavigationSetup()
     {
         yield return LoadScene(MainMenuPath, "MainMenu");
         yield return new WaitForSeconds(0.5f);
         Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
 
-        GameObject buttonGo = GameObject.Find("StartButton");
+        Assert.AreEqual(1, Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, "В MainMenu должна быть одна камера");
+        Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, "В MainMenu должен быть один AudioListener");
+        Assert.AreEqual(1, Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, "В MainMenu должен быть один EventSystem");
+        Assert.IsNull(GameObject.Find("PlayerSpawner"), "В MainMenu не должно быть PlayerSpawner");
+        Assert.IsNull(GameObject.Find("PF_FirstPersonPlayer"), "В MainMenu не должно быть игрока");
+
+        GameObject canvasGo = GameObject.Find("Canvas");
+        Assert.NotNull(canvasGo, "Canvas не найден");
+        Canvas canvas = canvasGo.GetComponent<Canvas>();
+        Assert.NotNull(canvas, "На Canvas нет компонента Canvas");
+        Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode, "Canvas должен быть Screen Space - Overlay");
+        CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+        Assert.NotNull(scaler, "На Canvas нет CanvasScaler");
+        Assert.AreEqual(CanvasScaler.ScaleMode.ScaleWithScreenSize, scaler.uiScaleMode);
+        Assert.AreEqual(new Vector2(1280f, 720f), scaler.referenceResolution);
+        Assert.AreEqual(CanvasScaler.ScreenMatchMode.MatchWidthOrHeight, scaler.screenMatchMode);
+        Assert.AreEqual(0.5f, scaler.matchWidthOrHeight, 0.001f);
+        Assert.NotNull(canvasGo.GetComponent<GraphicRaycaster>(), "На Canvas нет GraphicRaycaster");
+
+        TextMeshProUGUI title = RequireTmp("Canvas/Title");
+        Assert.AreEqual("ARENA SURVIVAL", title.text);
+        Assert.AreEqual(42f, title.fontSize, 0.01f);
+        AssertCenteredRect(title.rectTransform, new Vector2(0f, 105f), new Vector2(540f, 64f));
+
+        TextMeshProUGUI controls = RequireTmp("Canvas/Controls");
+        Assert.AreEqual("E: levers  /  F: signal panel\nM: main menu", controls.text);
+        Assert.AreEqual(20f, controls.fontSize, 0.01f);
+        AssertCenteredRect(controls.rectTransform, new Vector2(0f, -87f), new Vector2(500f, 72f));
+
+        GameObject buttonGo = GameObject.Find("Canvas/StartButton");
         Assert.NotNull(buttonGo, "StartButton не найдена");
-        var button = buttonGo.GetComponent<Button>();
+        Button button = buttonGo.GetComponent<Button>();
         Assert.NotNull(button, "На StartButton нет компонента Button");
-        Assert.GreaterOrEqual(button.onClick.GetPersistentEventCount(), 1, "У кнопки Start нет persistent listener");
+        AssertCenteredRect(buttonGo.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(240f, 64f));
+        TextMeshProUGUI buttonText = RequireTmp("Canvas/StartButton/Text");
+        Assert.AreEqual("START", buttonText.text);
+        Assert.AreEqual(24f, buttonText.fontSize, 0.01f);
+
+        EventSystem eventSystem = Object.FindFirstObjectByType<EventSystem>();
+        Assert.NotNull(eventSystem);
+        InputSystemUIInputModule inputModule = eventSystem.GetComponent<InputSystemUIInputModule>();
+        Assert.NotNull(inputModule, "На EventSystem нет InputSystemUIInputModule");
+        Assert.IsNull(eventSystem.GetComponent<StandaloneInputModule>(), "В MainMenu не должен использоваться StandaloneInputModule");
+        Assert.NotNull(inputModule.actionsAsset, "У InputSystemUIInputModule не назначен Actions Asset");
+
+        SceneNavigation navigation = Object.FindFirstObjectByType<SceneNavigation>();
+        Assert.NotNull(navigation, "SceneNavigation не найден в MainMenu");
+        Assert.AreEqual("SceneNavigation", navigation.gameObject.name);
+        Assert.AreEqual("MainMenu", GetPrivateField<string>(navigation, "menuScene"));
+        Assert.AreEqual("Arena_01", GetPrivateField<string>(navigation, "arenaScene"));
+        Assert.IsFalse(GetPrivateField<bool>(navigation, "listenForMenuKey"));
+
+        Assert.GreaterOrEqual(button.onClick.GetPersistentEventCount(), 1, "У StartButton нет persistent listener");
+        Assert.AreSame(navigation, button.onClick.GetPersistentTarget(0), "StartButton должна вызывать сценовый SceneNavigation");
         Assert.AreEqual("StartGame", button.onClick.GetPersistentMethodName(0));
 
-        MainMenuController controller = Object.FindFirstObjectByType<MainMenuController>();
-        Assert.NotNull(controller, "MainMenuController не найден");
+        Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "В меню курсор должен быть свободен");
+        Assert.IsTrue(Cursor.visible, "В меню курсор должен быть виден");
+        Debug.Log("[Lab7Test] OFFICIAL MAIN MENU OK");
+    }
 
+    [UnityTest]
+    public IEnumerator MainMenu_Start_LoadsArena_AndSignalPanelToggles()
+    {
+        yield return LoadScene(MainMenuPath, "MainMenu");
+        yield return new WaitForSeconds(0.5f);
+
+        Button button = GameObject.Find("StartButton").GetComponent<Button>();
         button.onClick.Invoke();
         yield return new WaitForSeconds(1.2f);
-        Assert.AreEqual("Arena_01", SceneManager.GetActiveScene().name, "Кнопка Start не загрузила Arena_01");
+        Assert.AreEqual("Arena_01", SceneManager.GetActiveScene().name, "Кнопка START не загрузила Arena_01");
 
         GameObject player = GameObject.Find("PF_FirstPersonPlayer");
         Assert.NotNull(player, "Player не создан в Arena_01");
-        var interactor = player.GetComponent<PlayerRaycastInteractor>();
-        Assert.NotNull(interactor, "На Player нет PlayerRaycastInteractor");
-        Assert.NotNull(interactor.InteractionCamera, "Камера не назначена в PlayerRaycastInteractor");
-        int interactable = LayerMask.NameToLayer("Interactable");
-        Assert.GreaterOrEqual(interactable, 0, "Слой Interactable не найден");
-        Assert.AreEqual(1 << interactable, interactor.InteractionMask.value, "LayerMask должен содержать только Interactable");
-        Debug.Log("[Lab7Test] MAINMENU -> ARENA_01 OK mask=" + interactor.InteractionMask.value);
+        Assert.AreEqual(1, Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, "Камера должна быть одна");
+        Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, "AudioListener должен быть один");
+
+        var legacyInteractor = player.GetComponent<PlayerRaycastInteractor>();
+        Assert.NotNull(legacyInteractor, "На Player пропал старый PlayerRaycastInteractor для E");
+        var aim = player.GetComponent<AimSignalInteractor>();
+        Assert.NotNull(aim, "На Player нет AimSignalInteractor");
+        Assert.IsTrue(aim.enabled, "AimSignalInteractor должен быть активен после Awake");
+        Camera viewCamera = GetPrivateField<Camera>(aim, "viewCamera");
+        Assert.NotNull(viewCamera, "В AimSignalInteractor не назначена камера");
+        Assert.AreEqual(8f, GetPrivateField<float>(aim, "maxDistance"), 0.001f);
+
+        GameObject panelGo = GameObject.Find("Gameplay/Lab7_Interactions/SignalPanel_01");
+        Assert.NotNull(panelGo, "SignalPanel_01 не найден");
+        Assert.AreEqual(0, panelGo.layer, "SignalPanel_01 должен быть на слое Default");
+        BoxCollider panelBox = panelGo.GetComponent<BoxCollider>();
+        Assert.NotNull(panelBox);
+        Assert.IsFalse(panelBox.isTrigger, "BoxCollider панели должен быть обычным");
+        Assert.IsNull(panelGo.GetComponent<Rigidbody>(), "На панели не должно быть Rigidbody");
+        MeshRenderer panelRenderer = panelGo.GetComponent<MeshRenderer>();
+        Assert.NotNull(panelRenderer);
+        Assert.AreEqual("M_Lab6_Idle", panelRenderer.sharedMaterial.name);
+
+        SignalPanel panel = panelGo.GetComponent<SignalPanel>();
+        Assert.NotNull(panel, "На панели нет SignalPanel");
+        Assert.IsFalse(panel.IsOn, "Панель должна стартовать выключенной");
+
+        GameObject lightGo = panelGo.transform.Find("SignalLight")?.gameObject;
+        Assert.NotNull(lightGo, "SignalLight не найден");
+        Assert.IsTrue(lightGo.activeSelf, "GameObject SignalLight должен оставаться активным");
+        Light signalLight = lightGo.GetComponent<Light>();
+        Assert.NotNull(signalLight);
+        Assert.AreEqual(LightType.Point, signalLight.type);
+        Assert.AreEqual(3f, signalLight.range, 0.01f);
+        Assert.AreEqual(2f, signalLight.intensity, 0.01f);
+        Assert.AreEqual(LightShadows.None, signalLight.shadows);
+        Assert.AreEqual(LightmapBakeType.Realtime, signalLight.lightmapBakeType);
+        Assert.AreEqual(0x98 / 255f, signalLight.color.r, 0.01f);
+        Assert.AreEqual(1f, signalLight.color.g, 0.01f);
+        Assert.AreEqual(0xC4 / 255f, signalLight.color.b, 0.01f);
+        Assert.IsFalse(signalLight.enabled, "SignalPanel.Awake должен выключать Light при старте");
+
+        GameObject navigationGo = GameObject.Find("SceneNavigation");
+        Assert.NotNull(navigationGo, "В Arena_01 нет SceneNavigation");
+        SceneNavigation navigation = navigationGo.GetComponent<SceneNavigation>();
+        Assert.NotNull(navigation);
+        Assert.AreEqual("MainMenu", GetPrivateField<string>(navigation, "menuScene"));
+        Assert.AreEqual("Arena_01", GetPrivateField<string>(navigation, "arenaScene"));
+        Assert.IsTrue(GetPrivateField<bool>(navigation, "listenForMenuKey"));
+
+        DisablePlayerControl(player);
+        Vector3 panelPosition = panelGo.transform.position;
+        Vector3 camPos = panelPosition + Vector3.back * 4f;
+        viewCamera.transform.position = camPos;
+        viewCamera.transform.rotation = Quaternion.LookRotation((panelPosition - camPos).normalized, Vector3.up);
+        Physics.SyncTransforms();
+
+        Assert.IsTrue(aim.TryActivate(), "F-луч не активировал панель с 4 м");
+        Assert.IsTrue(panel.IsOn);
+        Assert.AreEqual("M_Lab6_Active", panelRenderer.sharedMaterial.name);
+        Assert.IsTrue(signalLight.enabled, "После включения Light должен быть включён");
+
+        Assert.IsTrue(aim.TryActivate(), "Повторный F-луч не выключил панель");
+        Assert.IsFalse(panel.IsOn);
+        Assert.AreEqual("M_Lab6_Idle", panelRenderer.sharedMaterial.name);
+        Assert.IsFalse(signalLight.enabled);
+
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = "Test_RaycastWall";
+        wall.layer = 0;
+        wall.transform.position = panelPosition + Vector3.back * 2f;
+        wall.transform.localScale = new Vector3(2f, 2f, 0.2f);
+        Physics.SyncTransforms();
+
+        Assert.IsFalse(aim.TryActivate(), "Твёрдая стена должна блокировать панель");
+        Assert.IsFalse(panel.IsOn, "За стеной панель не должна включаться");
+
+        wall.GetComponent<BoxCollider>().isTrigger = true;
+        wall.GetComponent<MeshRenderer>().enabled = false;
+        Physics.SyncTransforms();
+        Assert.IsTrue(aim.TryActivate(), "Невидимый триггер не должен блокировать луч панели");
+        Assert.IsTrue(panel.IsOn);
+        aim.TryActivate();
+        Object.Destroy(wall);
+
+        Debug.Log("[Lab7Test] START -> ARENA + SIGNAL PANEL WALL/TRIGGER TOGGLE OK");
+    }
+
+    [UnityTest]
+    public IEnumerator Arena_SignalPanel_RespectsMaximumDistance()
+    {
+        yield return LoadScene(ArenaPath, "Arena_01");
+        yield return new WaitForSeconds(1.0f);
+
+        GameObject player = GameObject.Find("PF_FirstPersonPlayer");
+        Assert.NotNull(player);
+        AimSignalInteractor aim = player.GetComponent<AimSignalInteractor>();
+        Assert.NotNull(aim);
+        Camera viewCamera = GetPrivateField<Camera>(aim, "viewCamera");
+        DisablePlayerControl(player);
+
+        GameObject panelGo = GameObject.Find("Gameplay/Lab7_Interactions/SignalPanel_01");
+        Assert.NotNull(panelGo);
+        SignalPanel panel = panelGo.GetComponent<SignalPanel>();
+        Vector3 panelPosition = panelGo.transform.position;
+
+        Vector3 farPos = panelPosition + Vector3.back * 9f;
+        viewCamera.transform.position = farPos;
+        viewCamera.transform.rotation = Quaternion.LookRotation((panelPosition - farPos).normalized, Vector3.up);
+        Physics.SyncTransforms();
+        Assert.IsFalse(aim.TryActivate(), "Панель не должна переключаться с 9 м при Max Distance = 8");
+        Assert.IsFalse(panel.IsOn);
+
+        Vector3 nearPos = panelPosition + Vector3.back * 4f;
+        viewCamera.transform.position = nearPos;
+        viewCamera.transform.rotation = Quaternion.LookRotation((panelPosition - nearPos).normalized, Vector3.up);
+        Physics.SyncTransforms();
+        Assert.IsTrue(aim.TryActivate(), "Панель должна переключаться с 4 м");
+        Assert.IsTrue(panel.IsOn);
+        aim.TryActivate();
+        Debug.Log("[Lab7Test] SIGNAL PANEL RANGE 8m OK");
+    }
+
+    [UnityTest]
+    public IEnumerator Arena_ReturnToMenu_AndReenter_ResetsPanelAndCollector()
+    {
+        yield return LoadScene(MainMenuPath, "MainMenu");
+        yield return new WaitForSeconds(0.5f);
+        Button startButton = GameObject.Find("StartButton").GetComponent<Button>();
+        startButton.onClick.Invoke();
+        yield return new WaitForSeconds(1.2f);
+        Assert.AreEqual("Arena_01", SceneManager.GetActiveScene().name);
+
+        SignalPanel panel = GameObject.Find("Gameplay/Lab7_Interactions/SignalPanel_01").GetComponent<SignalPanel>();
+        AimSignalInteractor aim = GameObject.Find("PF_FirstPersonPlayer").GetComponent<AimSignalInteractor>();
+        Camera viewCamera = GetPrivateField<Camera>(aim, "viewCamera");
+        DisablePlayerControl(GameObject.Find("PF_FirstPersonPlayer"));
+        Vector3 panelPos = panel.transform.position;
+        Vector3 camPos = panelPos + Vector3.back * 4f;
+        viewCamera.transform.position = camPos;
+        viewCamera.transform.rotation = Quaternion.LookRotation((panelPos - camPos).normalized, Vector3.up);
+        Physics.SyncTransforms();
+        Assert.IsTrue(aim.TryActivate());
+        Assert.IsTrue(panel.IsOn);
+
+        GameObject collectorGo = GameObject.Find("Gameplay/Lab6Official/BallCollector_01");
+        Assert.NotNull(collectorGo, "Приёмник Lab 6 не найден");
+        BallCollector collector = collectorGo.GetComponent<BallCollector>();
+        Assert.NotNull(collector);
+        Assert.AreEqual(0, collector.CollectedCount);
+        PhysicsBall[] balls = Object.FindObjectsByType<PhysicsBall>(FindObjectsSortMode.None);
+        Assert.AreEqual(9, balls.Length);
+        Rigidbody ballBody = balls[0].GetComponent<Rigidbody>();
+        ballBody.isKinematic = true;
+        ballBody.useGravity = false;
+        Vector3 collectorPoint = collectorGo.transform.position + Vector3.up * 0.8f;
+        ballBody.position = collectorPoint;
+        balls[0].transform.position = collectorPoint;
+        Physics.SyncTransforms();
+        yield return new WaitForSeconds(0.3f);
+        Assert.GreaterOrEqual(collector.CollectedCount, 1, "Шар не попал в приёмник Lab 6");
+
+        SceneNavigation navigation = GameObject.Find("SceneNavigation").GetComponent<SceneNavigation>();
+        navigation.ReturnToMenu();
+        yield return new WaitForSeconds(1.2f);
+        Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "SceneNavigation не вернул MainMenu");
+
+        Button menuStart = GameObject.Find("StartButton").GetComponent<Button>();
+        menuStart.onClick.Invoke();
+        yield return new WaitForSeconds(1.2f);
+        Assert.AreEqual("Arena_01", SceneManager.GetActiveScene().name, "Повторный START не загрузил Arena_01");
+
+        SignalPanel reloadedPanel = GameObject.Find("Gameplay/Lab7_Interactions/SignalPanel_01").GetComponent<SignalPanel>();
+        Assert.IsFalse(reloadedPanel.IsOn, "После повторного входа панель должна быть выключена");
+        BallCollector reloadedCollector = GameObject.Find("Gameplay/Lab6Official/BallCollector_01").GetComponent<BallCollector>();
+        Assert.AreEqual(0, reloadedCollector.CollectedCount, "После повторного входа приёмник должен быть пуст");
+        Assert.AreEqual(9, Object.FindObjectsByType<PhysicsBall>(FindObjectsSortMode.None).Length, "После повторного входа должно быть 9 шаров");
+        Assert.AreEqual(1, Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Length, "Камеры не должны дублироваться");
+        Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, "AudioListener не должен дублироваться");
+        Assert.AreEqual(1, Object.FindObjectsByType<SceneNavigation>(FindObjectsSortMode.None).Length, "SceneNavigation не должен дублироваться");
+        Debug.Log("[Lab7Test] ARENA -> M/MENU -> REENTER RESET OK");
     }
 
     [UnityTest]
@@ -75,10 +313,7 @@ public sealed class Lab7RaycastSceneFlowTests
         Assert.NotNull(player, "Player не создан");
         var interactor = player.GetComponent<PlayerRaycastInteractor>();
         Assert.NotNull(interactor, "PlayerRaycastInteractor не найден");
-        PlayerMovement movement = player.GetComponent<PlayerMovement>();
-        if (movement != null) movement.enabled = false;
-        PlayerLook look = player.GetComponent<PlayerLook>();
-        if (look != null) look.enabled = false;
+        DisablePlayerControl(player);
 
         GameObject doorGo = GameObject.Find("Gameplay/Lab7RaycastZone/InteractiveDoor");
         Assert.NotNull(doorGo, "InteractiveDoor не найден");
@@ -126,6 +361,44 @@ public sealed class Lab7RaycastSceneFlowTests
         yield return new WaitForSeconds(1.2f);
         Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name, "ReturnToMenu не загрузил MainMenu");
         Debug.Log("[Lab7Test] ARENA -> RETURNTOMENU -> MAINMENU OK");
+    }
+
+    private static void DisablePlayerControl(GameObject player)
+    {
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (movement != null) movement.enabled = false;
+        PlayerLook look = player.GetComponent<PlayerLook>();
+        if (look != null) look.enabled = false;
+    }
+
+    private static TextMeshProUGUI RequireTmp(string path)
+    {
+        GameObject go = GameObject.Find(path);
+        Assert.NotNull(go, "Не найден TextMeshPro-объект: " + path);
+        TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
+        Assert.NotNull(tmp, "На объекте нет TextMeshProUGUI: " + path);
+        return tmp;
+    }
+
+    private static void AssertCenteredRect(RectTransform rt, Vector2 pos, Vector2 size)
+    {
+        Assert.AreEqual(0.5f, rt.anchorMin.x, 0.001f, "anchorMin.x");
+        Assert.AreEqual(0.5f, rt.anchorMin.y, 0.001f, "anchorMin.y");
+        Assert.AreEqual(0.5f, rt.anchorMax.x, 0.001f, "anchorMax.x");
+        Assert.AreEqual(0.5f, rt.anchorMax.y, 0.001f, "anchorMax.y");
+        Assert.AreEqual(0.5f, rt.pivot.x, 0.001f, "pivot.x");
+        Assert.AreEqual(0.5f, rt.pivot.y, 0.001f, "pivot.y");
+        Assert.AreEqual(pos.x, rt.anchoredPosition.x, 0.5f, "anchoredPosition.x");
+        Assert.AreEqual(pos.y, rt.anchoredPosition.y, 0.5f, "anchoredPosition.y");
+        Assert.AreEqual(size.x, rt.sizeDelta.x, 0.5f, "sizeDelta.x");
+        Assert.AreEqual(size.y, rt.sizeDelta.y, 0.5f, "sizeDelta.y");
+    }
+
+    private static T GetPrivateField<T>(object target, string name)
+    {
+        FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field, "Поле не найдено: " + name);
+        return (T)field.GetValue(target);
     }
 
     private static IEnumerator LoadScene(string path, string expectedName)
