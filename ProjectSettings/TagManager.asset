@@ -18,9 +18,9 @@ TagManager:
   - Environment
   - Interactable
   - Trigger
-  - 
-  - 
-  - 
+  - PhysicsBall
+  - BallZone
+  - PlayerZone
   - 
   - 
   - 
