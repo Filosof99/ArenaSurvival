@@ -944,7 +944,7 @@ namespace ArenaSurvival.EditorTools
             UnityEngine.Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
             // Маршрутные маркеры и ориентиры вдоль тропы.
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 2; i++)
             {
                 float t = i / 3f;
                 float x = Mathf.Lerp(-16f, -6f, t);
@@ -960,7 +960,8 @@ namespace ArenaSurvival.EditorTools
 
             // Модульная конструкция-аутпост в основной зоне.
             Place(outpostPath, modular, new Vector3(22f, TerrainHeightAt(22f, -14f) - 0.03f, -14f), Quaternion.Euler(0, 20f, 0), "ModularOutpost");
-            Place(outpostVariantPath, modular, new Vector3(-26f, TerrainHeightAt(-26f, 16f) - 0.03f, 16f), Quaternion.Euler(0, 180f, 0), "ModularOutpost_Variant");
+            // Коричневый аутпост развёрнут входом к арене и немного увеличен для размещения Lab 6.
+            Place(outpostVariantPath, modular, new Vector3(-26f, TerrainHeightAt(-26f, 16f) - 0.03f, 16f), Quaternion.identity, "ModularOutpost_Variant", new Vector3(1.4f, 1.4f, 1.4f));
 
             // Крупные каменные препятствия у арены.
             Place(rockLargePath, props, new Vector3(13f, TerrainHeightAt(13f, -4f), -4f), Quaternion.Euler(0, 35f, 0), "Rock_Large_01", new Vector3(1f, 1f, 1f));

@@ -27,8 +27,41 @@ public sealed class Lab6OfficialContactsTests
         Assert.NotNull(checks, "CollisionLabChecks не найден");
         checks.RunChecks();
 
+        Assert.IsNull(GameObject.Find("Gameplay/Lab6Official/Lab6OfficialPad"), "Отдельная площадка Lab6OfficialPad должна быть удалена");
+        Assert.IsNull(GameObject.Find("Gameplay/Lab6Official/Lab6OfficialWalkway"), "Отдельная дорожка Lab6OfficialWalkway должна быть удалена");
+        Assert.NotNull(GameObject.Find("Gameplay/Lab6Official/Decor/ZoneFloor_Devices"), "Декоративная зона устройств не найдена");
+        Assert.NotNull(GameObject.Find("Gameplay/Lab6Official/Decor/ZoneFloor_Balls"), "Декоративная зона шаров не найдена");
+
+        GameObject outpostObject = GameObject.Find("Environment/ModularStructures/ModularOutpost_Variant");
+        Assert.NotNull(outpostObject, "Коричневая арена ModularOutpost_Variant не найдена");
+        Transform outpost = outpostObject.transform;
+        Assert.Less(Quaternion.Angle(outpost.rotation, Quaternion.identity), 0.5f, "Коричневая арена должна быть развёрнута входом к основной арене");
+        Assert.GreaterOrEqual(outpost.lossyScale.x, 1.3f, "Коричневая арена должна быть увеличена для размещения Lab 6");
+        float halfInterior = (4f - 0.15f) * outpost.lossyScale.x;
+
+        GameObject plateObject = GameObject.Find("Gameplay/Lab6Official/BallImpactTarget_01");
+        GameObject collectorObject = GameObject.Find("Gameplay/Lab6Official/BallCollector_01");
+        GameObject zoneObject = GameObject.Find("Gameplay/Lab6Official/PlayerZone_01");
+        Assert.NotNull(plateObject);
+        Assert.NotNull(collectorObject);
+        Assert.NotNull(zoneObject);
+        foreach (GameObject device in new[] { plateObject, collectorObject, zoneObject })
+        {
+            Vector3 rel = device.transform.position - outpost.position;
+            Assert.IsTrue(Mathf.Abs(rel.x) + 1.5f <= halfInterior + 0.02f, device.name + " должен находиться внутри коричневой арены по X: " + rel);
+            Assert.IsTrue(Mathf.Abs(rel.z) + 1.5f <= halfInterior + 0.02f, device.name + " должен находиться внутри коричневой арены по Z: " + rel);
+        }
+        Assert.AreEqual(3.6f, Vector3.Distance(plateObject.transform.position, collectorObject.transform.position), 0.05f, "Плита и приёмник должны стоять в 3.6 м друг от друга");
+        Assert.AreEqual(3.6f, Vector3.Distance(collectorObject.transform.position, zoneObject.transform.position), 0.05f, "Приёмник и зона игрока должны стоять в 3.6 м друг от друга");
+
         PhysicsBall[] balls = Object.FindObjectsByType<PhysicsBall>(FindObjectsSortMode.None);
         Assert.AreEqual(9, balls.Length, "Для официальной проверки ЛР6 нужно 9 активных PhysicsBall");
+        foreach (PhysicsBall ball in balls)
+        {
+            Vector3 rel = ball.transform.position - outpost.position;
+            Assert.IsTrue(Mathf.Abs(rel.x) + 0.35f <= halfInterior + 0.02f, ball.name + " должен находиться внутри коричневой арены по X: " + rel);
+            Assert.IsTrue(Mathf.Abs(rel.z) + 0.35f <= halfInterior + 0.02f, ball.name + " должен находиться внутри коричневой арены по Z: " + rel);
+        }
         int pb = LayerMask.NameToLayer("PhysicsBall");
         int bz = LayerMask.NameToLayer("BallZone");
         int pz = LayerMask.NameToLayer("PlayerZone");

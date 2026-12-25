@@ -11,6 +11,9 @@ namespace ArenaSurvival.Gameplay.Interaction
         private Transform doorPanel;
 
         [SerializeField]
+        private Collider blockingCollider;
+
+        [SerializeField]
         private float openAngleY = 90f;
 
         [SerializeField]
@@ -34,7 +37,13 @@ namespace ArenaSurvival.Gameplay.Interaction
 
         private void Awake()
         {
+            if (blockingCollider == null)
+            {
+                blockingCollider = GetComponent<Collider>();
+            }
+
             CachePanel();
+            ApplyColliderState();
         }
 
         private void CachePanel()
@@ -48,6 +57,14 @@ namespace ArenaSurvival.Gameplay.Interaction
             openLocalRotation = closedLocalRotation * Quaternion.Euler(0f, openAngleY, 0f);
             cached = true;
             doorPanel.localRotation = isOpen ? openLocalRotation : closedLocalRotation;
+        }
+
+        private void ApplyColliderState()
+        {
+            if (blockingCollider != null)
+            {
+                blockingCollider.enabled = !isOpen;
+            }
         }
 
         public void Interact()
@@ -66,6 +83,9 @@ namespace ArenaSurvival.Gameplay.Interaction
                 doorPanel.localRotation = isOpen ? openLocalRotation : closedLocalRotation;
             }
 
+            ApplyColliderState();
+            Physics.SyncTransforms();
+
             string state = isOpen ? "открыта" : "закрыта";
             Debug.Log($"[RaycastDoor] '{doorId}': {state}; угол={openAngleY:F0}°", this);
         }
@@ -74,6 +94,12 @@ namespace ArenaSurvival.Gameplay.Interaction
         {
             doorPanel = panel;
             cached = false;
+        }
+
+        public void SetBlockingCollider(Collider collider)
+        {
+            blockingCollider = collider;
+            ApplyColliderState();
         }
 
         public void SetOpenAngleY(float angle)

@@ -69,19 +69,30 @@ public sealed class Lab7RaycastSceneFlowTests
         Assert.AreEqual(42f, title.fontSize, 0.01f);
         AssertCenteredRect(title.rectTransform, new Vector2(0f, 105f), new Vector2(540f, 64f));
 
-        TextMeshProUGUI controls = RequireTmp("Canvas/Controls");
-        Assert.AreEqual("E: levers  /  F: signal panel\nM: main menu", controls.text);
-        Assert.AreEqual(20f, controls.fontSize, 0.01f);
-        AssertCenteredRect(controls.rectTransform, new Vector2(0f, -87f), new Vector2(500f, 72f));
+        TextMeshProUGUI subtitle = RequireTmp("Canvas/Subtitle");
+        Assert.AreEqual("LAB 7", subtitle.text);
+        Assert.IsNull(GameObject.Find("Canvas/TopStatus"), "Лишняя верхняя строка не должна оставаться в меню");
+        Assert.IsNull(GameObject.Find("Canvas/Footer"), "Лишняя нижняя строка не должна оставаться в меню");
+        Assert.IsNull(GameObject.Find("Canvas/PanelMetaLeft"), "Лишняя подпись LABORATORY 7 не должна оставаться в меню");
+        Assert.IsNull(GameObject.Find("Canvas/PanelMetaRight"), "Лишняя подпись SECTOR 01 не должна оставаться в меню");
 
-        GameObject buttonGo = GameObject.Find("Canvas/StartButton");
-        Assert.NotNull(buttonGo, "StartButton не найдена");
-        Button button = buttonGo.GetComponent<Button>();
-        Assert.NotNull(button, "На StartButton нет компонента Button");
-        AssertCenteredRect(buttonGo.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(240f, 64f));
-        TextMeshProUGUI buttonText = RequireTmp("Canvas/StartButton/Text");
+        GameObject mainContent = GameObject.Find("Canvas/MainMenuContent");
+        Assert.NotNull(mainContent, "MainMenuContent не найден");
+        Assert.IsTrue(mainContent.activeSelf, "Стартовый экран Main Menu должен быть активен");
+
+        Button button = RequireButton("Canvas/MainMenuContent/StartButton");
+        AssertCenteredRect(button.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(240f, 64f));
+        TextMeshProUGUI buttonText = RequireTmp("Canvas/MainMenuContent/StartButton/Text");
         Assert.AreEqual("START", buttonText.text);
         Assert.AreEqual(24f, buttonText.fontSize, 0.01f);
+
+        TextMeshProUGUI controls = RequireTmp("Canvas/Controls");
+        Assert.AreEqual("E: levers\nF: signal panel\nM: main menu", controls.GetParsedText());
+        Assert.AreEqual(17f, controls.fontSize, 0.01f);
+        AssertCenteredRect(controls.rectTransform, new Vector2(6f, -103f), new Vector2(150f, 86f));
+        Assert.IsNull(GameObject.Find("Canvas/Tab_MainMenu"));
+        Assert.IsNull(GameObject.Find("Canvas/LevelsPanel"));
+        Assert.IsNull(GameObject.Find("Canvas/SettingsPanel"));
 
         EventSystem eventSystem = Object.FindFirstObjectByType<EventSystem>();
         Assert.NotNull(eventSystem);
@@ -318,9 +329,37 @@ public sealed class Lab7RaycastSceneFlowTests
         GameObject doorGo = GameObject.Find("Gameplay/Lab7RaycastZone/InteractiveDoor");
         Assert.NotNull(doorGo, "InteractiveDoor не найден");
         Assert.AreEqual(LayerMask.NameToLayer("Interactable"), doorGo.layer, "InteractiveDoor должен быть на слое Interactable");
+
+        GameObject outpostGo = GameObject.Find("Environment/ModularStructures/ModularOutpost_Variant");
+        Assert.NotNull(outpostGo, "Коричневая арена для двери не найдена");
+        Transform outpost = outpostGo.transform;
+        float outpostScale = outpost.lossyScale.x;
+        Vector3 entrance = outpost.position + outpost.forward * (-4f * outpost.lossyScale.z);
+        Assert.AreEqual(entrance.x, doorGo.transform.position.x, 0.15f, "Дверь должна стоять во входе коричневой арены по X");
+        Assert.AreEqual(entrance.z, doorGo.transform.position.z, 0.15f, "Дверь должна стоять во входе коричневой арены по Z");
+        Assert.Less(Quaternion.Angle(outpost.rotation, doorGo.transform.rotation), 1f, "Дверь должна быть ориентирована по коричневой арене");
+        Assert.AreEqual(outpostScale * 1.25f, doorGo.transform.lossyScale.x, 0.02f, "Дверь должна быть соразмерна увеличенной коричневой арене");
+        Assert.IsTrue(
+            Physics.Raycast(
+                new Vector3(outpost.position.x, outpost.position.y + 5f, outpost.position.z),
+                Vector3.down,
+                out RaycastHit outpostFloorHit,
+                15f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore),
+            "Не найден пол коричневой арены");
+        Assert.AreEqual(outpostFloorHit.point.y, doorGo.transform.position.y, 0.1f, "Дверь должна стоять на полу коричневой арены");
+        Bounds doorBounds = doorGo.GetComponent<Collider>().bounds;
+        float archClearWidth = (1.65f - 0.35f) * 2f * outpostScale;
+        Assert.Less(doorBounds.size.x, archClearWidth + 0.05f, "Дверь должна помещаться между стойками арки");
+        Assert.Less(doorBounds.max.y, outpostFloorHit.point.y + 4.45f, "Дверь должна помещаться под перекладиной арки");
+
         var door = doorGo.GetComponent<RaycastDoor>();
         Assert.NotNull(door, "На InteractiveDoor нет RaycastDoor");
         Assert.NotNull(door.DoorPanel, "У двери не назначена DoorPanel");
+        BoxCollider doorRootCollider = doorGo.GetComponent<BoxCollider>();
+        Assert.NotNull(doorRootCollider, "У двери нет корневого BoxCollider");
+        Assert.IsTrue(doorRootCollider.enabled, "Закрытая дверь должна перекрывать проход");
         Quaternion closedRotation = door.DoorPanel.localRotation;
 
         Camera camera = interactor.InteractionCamera;
@@ -337,10 +376,30 @@ public sealed class Lab7RaycastSceneFlowTests
         Assert.IsTrue(door.IsOpen, "Дверь не открылась");
         float openedAngle = Quaternion.Angle(closedRotation, door.DoorPanel.localRotation);
         Assert.Greater(openedAngle, 45f, "Полотно двери не повернулось");
+        Assert.IsFalse(doorRootCollider.enabled, "При открытой двери корневой коллайдер должен отключаться");
+        Physics.SyncTransforms();
+        int interactableLayer = LayerMask.NameToLayer("Interactable");
+        Vector3 passageOrigin = doorPoint + doorGo.transform.forward * 2f;
+        bool doorwayBlocked = Physics.Raycast(
+            passageOrigin,
+            -doorGo.transform.forward,
+            out RaycastHit passHit,
+            4f,
+            1 << interactableLayer,
+            QueryTriggerInteraction.Ignore);
+        Assert.IsFalse(doorwayBlocked, "Открытая дверь должна освобождать проход");
         Debug.Log($"[Lab7Test] DOOR OPEN OK angle={openedAngle:F1}");
 
+        Vector3 openPanelPoint = door.DoorPanel.TransformPoint(new Vector3(0.7f, 0.05f, 0f));
+        Vector3 panelCamPos = openPanelPoint + door.DoorPanel.TransformDirection(Vector3.forward) * 2f + Vector3.up * 0.2f;
+        camera.transform.position = panelCamPos;
+        camera.transform.rotation = Quaternion.LookRotation((openPanelPoint - panelCamPos).normalized, Vector3.up);
+        Physics.SyncTransforms();
+        interactor.UpdateTarget();
+        Assert.AreEqual(door, interactor.CurrentTarget, "Raycast не выбрал открытое полотно двери");
         Assert.IsTrue(interactor.TryInteract(), "Повторный TryInteract не закрыл дверь");
         Assert.IsFalse(door.IsOpen, "Дверь не закрылась");
+        Assert.IsTrue(doorRootCollider.enabled, "После закрытия корневой коллайдер должен снова блокировать проход");
         Assert.Less(Quaternion.Angle(closedRotation, door.DoorPanel.localRotation), 1f, "Дверь не вернулась в исходное положение");
 
         GameObject terminalGo = GameObject.Find("Gameplay/Lab7RaycastZone/ReturnToMenu");
@@ -363,6 +422,40 @@ public sealed class Lab7RaycastSceneFlowTests
         Debug.Log("[Lab7Test] ARENA -> RETURNTOMENU -> MAINMENU OK");
     }
 
+    [UnityTest]
+    public IEnumerator Arena_HasCenteredCrosshairHud()
+    {
+        yield return LoadScene(ArenaPath, "Arena_01");
+        yield return new WaitForSeconds(0.5f);
+
+        GameObject hudGo = GameObject.Find("ArenaHUD");
+        Assert.NotNull(hudGo, "HUD прицела ArenaHUD не найден");
+        Canvas canvas = hudGo.GetComponent<Canvas>();
+        Assert.NotNull(canvas, "На ArenaHUD нет Canvas");
+        Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode, "Прицел должен рисоваться поверх игры");
+        CanvasScaler scaler = hudGo.GetComponent<CanvasScaler>();
+        Assert.NotNull(scaler, "На ArenaHUD нет CanvasScaler");
+        Assert.AreEqual(1280f, scaler.referenceResolution.x, 0.1f, "Reference Resolution X");
+        Assert.AreEqual(720f, scaler.referenceResolution.y, 0.1f, "Reference Resolution Y");
+
+        Transform crosshair = hudGo.transform.Find("Crosshair");
+        Assert.NotNull(crosshair, "Crosshair не найден в ArenaHUD");
+        RectTransform rt = crosshair.GetComponent<RectTransform>();
+        Assert.NotNull(rt, "У Crosshair нет RectTransform");
+        AssertCenteredRect(rt, Vector2.zero, new Vector2(28f, 28f));
+
+        Image[] bars = crosshair.GetComponentsInChildren<Image>(true);
+        Assert.GreaterOrEqual(bars.Length, 5, "В прицеле должно быть не менее 5 элементов");
+        foreach (Image bar in bars)
+        {
+            Assert.IsTrue(bar.enabled, "Элемент прицела должен быть включён");
+            Assert.IsFalse(bar.raycastTarget, "Прицел не должен перехватывать клики");
+            Assert.Greater(bar.color.a, 0.5f, "Прицел должен быть видимым");
+        }
+
+        Debug.Log($"[Lab7Test] CROSSHAIR HUD OK bars={bars.Length}");
+    }
+
     private static void DisablePlayerControl(GameObject player)
     {
         PlayerMovement movement = player.GetComponent<PlayerMovement>();
@@ -371,13 +464,44 @@ public sealed class Lab7RaycastSceneFlowTests
         if (look != null) look.enabled = false;
     }
 
+    private static GameObject FindHierarchy(string path)
+    {
+        string[] parts = path.Split('/');
+        GameObject root = GameObject.Find(parts[0]);
+        if (root == null)
+        {
+            return null;
+        }
+
+        Transform current = root.transform;
+        for (int i = 1; i < parts.Length; i++)
+        {
+            current = current.Find(parts[i]);
+            if (current == null)
+            {
+                return null;
+            }
+        }
+
+        return current.gameObject;
+    }
+
     private static TextMeshProUGUI RequireTmp(string path)
     {
-        GameObject go = GameObject.Find(path);
+        GameObject go = FindHierarchy(path);
         Assert.NotNull(go, "Не найден TextMeshPro-объект: " + path);
         TextMeshProUGUI tmp = go.GetComponent<TextMeshProUGUI>();
         Assert.NotNull(tmp, "На объекте нет TextMeshProUGUI: " + path);
         return tmp;
+    }
+
+    private static Button RequireButton(string path)
+    {
+        GameObject go = FindHierarchy(path);
+        Assert.NotNull(go, "Не найдена кнопка: " + path);
+        Button button = go.GetComponent<Button>();
+        Assert.NotNull(button, "На объекте нет Button: " + path);
+        return button;
     }
 
     private static void AssertCenteredRect(RectTransform rt, Vector2 pos, Vector2 size)
