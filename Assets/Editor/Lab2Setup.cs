@@ -944,7 +944,7 @@ namespace ArenaSurvival.EditorTools
             UnityEngine.Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
             // Маршрутные маркеры и ориентиры вдоль тропы.
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 2; i++)
             {
                 float t = i / 3f;
                 float x = Mathf.Lerp(-16f, -6f, t);
